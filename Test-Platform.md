@@ -3,7 +3,7 @@
 # Performance Test
 
 # Servers
-There are 15 servers, 3 servers assigned as buildfarm, 10 assign as Datanode, 2 assigned as Coordinator nodes. 
+There are 15 servers, 3 servers assigned as buildfarm, 10 assign as Datanode and Coordinator nodes, 2 assigned as GTM node. 
 * Everest
 * K2
 * Kangchen
