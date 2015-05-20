@@ -17,7 +17,7 @@ There are 15 servers, 1 servers assigned to build and evaluation terminal, 3 ser
 |Dhaula|172.16.30.17|8|24G|146G|centos6.6|coordinator+datanode+gtmproxy|
 |Manaslu|172.16.30.18|8|24G|146G|centos6.6|coordinator+datanode+gtmproxy|
 |Nanga|172.16.30.29|8|24G|146G|centos6.6|coordinator+datanode+gtmproxy|
-|Annapurna |172.16.30.20|8|146G|32G|centos6.6|coordinator+datanode+gtmproxy|
+|Annapurna |172.16.30.20|8|24G|146G|centos6.6|coordinator+datanode+gtmproxy|
 |Gasher|172.16.30.21|8|24G|438G|centos6.6|coordinator+datanode+gtmproxy|
 |BroadPeak|172.16.30.22| 8|24G|146G|centos6.6|coordinator+datanode+gtmproxy|
 |Shishap|172.16.30.23| 8|24G|438G|centos6.6|coordinator+datanode+gtmproxy|
