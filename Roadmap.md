@@ -28,7 +28,8 @@ Should include the following
  * Merge and Merge/Sort executor node at coordinator
  * Performance improvement in coordinator <--> datanode data transfer
 * Subtransaction, needed for full support of plpgsql and other server side function.
-* View improvement (see #17).
+* View improvement (see [#17](https://github.com/postgres-x2/postgres-x2/issues/17) and [#20](https://github.com/postgres-x2/postgres-x2/issues/20)).
+* Table-specific primary node (see [issue #19](https://github.com/postgres-x2/postgres-x2/issues/19))
 * Fixes
 
 PostgreSQL major merge should be a candidate but may not necessary.
