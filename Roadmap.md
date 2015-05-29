@@ -36,7 +36,8 @@ Should include the following
  * Merge and Merge/Sort executor node at coordinator
  * Performance improvement in coordinator <--> datanode data transfer.
 See [#52](https://github.com/postgres-x2/postgres-x2/issues/52).
-* Subtransaction, needed for full support of plpgsql and other server side function.  See [#39](https://github.com/postgres-x2/postgres-x2/issues/39).
+* Pooler deadlock resolution, especially DDL and DML are issued from more than one coordinator at the same time.  See [#140](https://github.com/postgres-x2/postgres-x2/issues/140), [#141](https://github.com/postgres-x2/postgres-x2/issues/141), [#142](https://github.com/postgres-x2/postgres-x2/issues/142).
+* Subtransaction, needed for full support of plpgsql and other server side function.  See [#39](https://github.com/postgres-x2/postgres-x2/issues/39), [#137](https://github.com/postgres-x2/postgres-x2/issues/137).
 * View improvement (see [#17](https://github.com/postgres-x2/postgres-x2/issues/17), [#20](https://github.com/postgres-x2/postgres-x2/issues/20), [#102](https://github.com/postgres-x2/postgres-x2/issues/102) and [#104](https://github.com/postgres-x2/postgres-x2/issues/104)).
 * Table-specific primary node (see [issue #19](https://github.com/postgres-x2/postgres-x2/issues/19))
 * Logical replicated node for simpler HA.
@@ -57,6 +58,7 @@ Candidate of the feature will be as follows:
 * Support of wide area network (WAN)
 * Improve query optimization including CTE and window functions (important for analytic workload).  See [#53](https://github.com/postgres-x2/postgres-x2/issues/53).
 * Global constraint, see [#42](https://github.com/postgres-x2/postgres-x2/issues/42).
+* Multiple and cascaded slaves through pgxc_ctl.
 
 PostgreSQL major merge should be a candidate but may not necessary.
 
