@@ -25,8 +25,9 @@ Should include all the fixes of later version, as well as later PostgreSQL fix.
 Should include the following
 
 * Selected performance improvement such as
-** Merge and Merge/Sort executor node at coordinator
-** Performance improvement in coordinator <--> datanode data transfer
+ * Merge and Merge/Sort executor node at coordinator
+ * Performance improvement in coordinator <--> datanode data transfer
+* Subtransaction, needed for full support of plpgsql and other server side function.
 * Fixes
 
 PostgreSQL major merge should be a candidate but may not necessary.
