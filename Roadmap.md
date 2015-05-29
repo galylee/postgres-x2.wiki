@@ -34,10 +34,12 @@ Should include the following
 
 * Selected performance improvement such as
  * Merge and Merge/Sort executor node at coordinator
- * Performance improvement in coordinator <--> datanode data transfer
+ * Performance improvement in coordinator <--> datanode data transfer.
+See [#52](https://github.com/postgres-x2/postgres-x2/issues/52).
 * Subtransaction, needed for full support of plpgsql and other server side function.  See [#39](https://github.com/postgres-x2/postgres-x2/issues/39).
-* View improvement (see [#17](https://github.com/postgres-x2/postgres-x2/issues/17) and [#20](https://github.com/postgres-x2/postgres-x2/issues/20)).
+* View improvement (see [#17](https://github.com/postgres-x2/postgres-x2/issues/17), [#20](https://github.com/postgres-x2/postgres-x2/issues/20), [#102](https://github.com/postgres-x2/postgres-x2/issues/102) and [#104](https://github.com/postgres-x2/postgres-x2/issues/104)).
 * Table-specific primary node (see [issue #19](https://github.com/postgres-x2/postgres-x2/issues/19))
+* Logical replicated node for simpler HA.
 * Fixes
 
 PostgreSQL major merge should be a candidate but may not necessary.
@@ -53,7 +55,7 @@ Candidate of the feature will be as follows:
 * Symmetric transaction management architecture: remove GTM/GTM proxy
 * Clock-based global transaction management
 * Support of wide area network (WAN)
-* Improve query optimization including CTE and window functions (important for analytic workload)
+* Improve query optimization including CTE and window functions (important for analytic workload).  See [#53](https://github.com/postgres-x2/postgres-x2/issues/53).
 * Global constraint, see [#42](https://github.com/postgres-x2/postgres-x2/issues/42).
 
 PostgreSQL major merge should be a candidate but may not necessary.
