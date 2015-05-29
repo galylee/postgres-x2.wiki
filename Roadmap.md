@@ -3,6 +3,9 @@
 Current version is 1.2.1.
 
 ## 1.2.2
+
+This release is considered as stabilization release, where essential bugs which affects current production use will be fixed.   This include fixes in PostgreSQL as well.
+
 Should include the following
 * All fixes in postgresql 9.3 minor releases
 * All fixes for issues in the current product deployment
@@ -10,6 +13,9 @@ Should include the following
 Branch REL1_2_STABLE, tentative Schedule: Summer, 2015
 
 ## 1.2.3
+
+This release is also regarded as a stabilization fix, which include minor fixes of XC, as well as fixes in PG.
+
 Should include the following
 * All fixes in postgresql 9.3 minor beyond 1.2.2
 * Selected fixes for outstanding bug/issue
@@ -18,9 +24,11 @@ Branch REL1_2_STABLE, tentative Schedule: Autumn to winter, 2015
 
 ## 1.2.x
 
-Should include all the fixes of later version, as well as later PostgreSQL fix.
+We should continue to maintain 1.2 line.   Each release should include all the fixes of later version, as well as later PostgreSQL fix.
 
 # 1.3
+
+This is the first "feature" release, which comes with new features and code restructuring.
 
 Should include the following
 
@@ -37,6 +45,8 @@ PostgreSQL major merge should be a candidate but may not necessary.
 Schedule: Late 2016?
 
 # 1.4
+
+This is the second "feature" release.
 
 Candidate of the feature will be as follows:
 
