@@ -43,6 +43,7 @@ See [#52](https://github.com/postgres-x2/postgres-x2/issues/52) and [#185](https
 * Logical replicated node for simpler HA.
 * Load balancing.
 * Initial integrated HA.
+* Initial cluster operation API.
 * Fixes
 
 PostgreSQL major merge should be a candidate but may not necessary.
@@ -61,6 +62,7 @@ Candidate of the feature will be as follows:
 * Improve query optimization including CTE and window functions (important for analytic workload).  See [#53](https://github.com/postgres-x2/postgres-x2/issues/53).
 * Global constraint, see [#42](https://github.com/postgres-x2/postgres-x2/issues/42).
 * Integrated HA.
+* Cluster operation API.
 * Multiple and cascaded slaves through pgxc_ctl.
 
 PostgreSQL major merge should be a candidate but may not necessary.
