@@ -37,7 +37,7 @@ Should include the following
  * Performance improvement in coordinator <--> datanode data transfer.
 See [#52](https://github.com/postgres-x2/postgres-x2/issues/52) and [#185](https://github.com/postgres-x2/postgres-x2/issues/185).
 * Pooler deadlock resolution, especially DDL and DML are issued from more than one coordinator at the same time.  See [#140](https://github.com/postgres-x2/postgres-x2/issues/140), [#141](https://github.com/postgres-x2/postgres-x2/issues/141), [#142](https://github.com/postgres-x2/postgres-x2/issues/142).
-* Subtransaction, needed for full support of plpgsql and other server side function.  See [#39](https://github.com/postgres-x2/postgres-x2/issues/39), [#137](https://github.com/postgres-x2/postgres-x2/issues/137).
+* Subtransaction, needed for full support of plpgsql and other server side function.  See [#39](https://github.com/postgres-x2/postgres-x2/issues/39), [#137](https://github.com/postgres-x2/postgres-x2/issues/137), [#191](https://github.com/postgres-x2/postgres-x2/issues/191).
 * View improvement (see [#17](https://github.com/postgres-x2/postgres-x2/issues/17), [#20](https://github.com/postgres-x2/postgres-x2/issues/20), [#102](https://github.com/postgres-x2/postgres-x2/issues/102) and [#104](https://github.com/postgres-x2/postgres-x2/issues/104)).
 * Table-specific primary node (see [issue #19](https://github.com/postgres-x2/postgres-x2/issues/19))
 * Logical replicated node for simpler HA.
