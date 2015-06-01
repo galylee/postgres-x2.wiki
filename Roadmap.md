@@ -33,7 +33,7 @@ This is the first "feature" release, which comes with new features and code rest
 Should include the following
 
 * Selected performance improvement such as
- * Merge and Merge/Sort executor node at coordinator
+ * Merge and Merge/Sort executor node at coordinator, see [#195](https://github.com/postgres-x2/postgres-x2/issues/195).
  * Performance improvement in coordinator <--> datanode data transfer.
 See [#52](https://github.com/postgres-x2/postgres-x2/issues/52) and [#185](https://github.com/postgres-x2/postgres-x2/issues/185).
 * Pooler deadlock resolution, especially DDL and DML are issued from more than one coordinator at the same time.  See [#140](https://github.com/postgres-x2/postgres-x2/issues/140), [#141](https://github.com/postgres-x2/postgres-x2/issues/141), [#142](https://github.com/postgres-x2/postgres-x2/issues/142).
