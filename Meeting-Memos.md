@@ -31,6 +31,7 @@
 * issue 82 WARNING: unrecognized node type
 `Assign to: Liuquan`
 `Status: need investigation`
+
 ## TODO Items
 - Add one more open issues for porting the 9.3 bugs to Postgres-X2 --suzuki
 - Make an announcemnet of Postgres-X2 new community -- suzuki
