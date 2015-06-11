@@ -22,6 +22,7 @@ First we need the cluster infrastructure, the infrastructure can create any conf
   testCluster->run()
 </code></pre>
 After we had this framework, we can develope testcases. For example, we can create a testing for data inconsistent:
+<pre><code>
   TestDataConsistency()
   {
         testCluster = createX2Cluster(coordinator number, datanode number);
@@ -32,7 +33,7 @@ After we had this framework, we can develope testcases. For example, we can crea
         transferMoneyBetweenAccounts()//for some time
         checkbalance()
   }
-
+</code></pre>
 ## perfromance testing
 * dbt-1
 * pgbench
