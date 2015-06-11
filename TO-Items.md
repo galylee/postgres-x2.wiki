@@ -1,3 +1,7 @@
+# Bugfix
+We need to fix all of the issues for 1.2.2 milestone
+https://github.com/postgres-x2/postgres-x2/milestones/1.2.2
+
 # Testing
 ## Build Farm
 
