@@ -23,3 +23,14 @@ There are 15 servers, 1 servers assigned to build and evaluation terminal, 3 ser
 |Shishap|172.16.30.23| 8|24G|438G|centos6.6|coordinator+datanode+gtmproxy|
 |Kibo|172.16.30.24| 8|24G|146G|centos6.6|coordinator+datanode+gtmproxy|
 |Vinson|172.16.30.25| 8|24G|146G|centos6.6|coordinator+datanode+gtmproxy|
+
+
+Cassandra testing
+---
+Running the Unit Tests
+
+Cassandra Distributed Tests
+https://github.com/riptano/cassandra-dtest
+
+Continuous integration
+Jenkins runs the Cassandra tests continuously: http://cassci.datastax.com/ (Builders for stable branches also exist.) 
