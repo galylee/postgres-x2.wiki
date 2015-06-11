@@ -16,9 +16,11 @@ Another idea is to create a cluster with 2 coordinators and 3 datanodes, in clie
 We need to create a new testing framework like the ISOLATION test in regression test.  
 
 First we need the cluster infrastructure, the infrastructure can create any configuration of the cluster like 
+<pre><code>
   testCluster = createX2Cluster(coordinator number, datanode number);
   testCluster->init()
   testCluster->run()
+</code></pre>
 After we had this framework, we can develope testcases. For example, we can create a testing for data inconsistent:
   TestDataConsistency()
   {
@@ -36,20 +38,31 @@ After we had this framework, we can develope testcases. For example, we can crea
 * pgbench
 * dbt-3
 * tpc-H
+
 we need to conduct more performance testing to verify the performance bottleneck, we need to make some plan to test the performance
 
 # Tools and Utillity
 ## rpm
+we need the rpm package before we release 1.2.2
 ## docker image
-## installer and monitoring scripts
-## HA scripts
-## Backup scripts
+docker image can enable users install the cluster in a less painful process, docker image is a good way to lower down the barrier to use our product. Also we may need the ultility to help users to deploy the cluster to AWS or other cloud platform.
+## Scripts
+* installer and monitoring scripts
+* HA scripts
+* Backup scripts
 ## trouble shooting and problem tracing
+Now the trouble shooting is difficult, we may need some tools to help trouble shooting.
 
 # Documentation
-## installation tutorial
-## pgxc_ctl tutorial
-## contribution guide
+* installation tutorial
+I am working in a installation tutorial, this will help the users install the product easily.
+
+* pgxc_ctl tutorial
+pgxc_clt is difficult to understand and configure, we need a tutorial to make it easy for users.
+
+* contribution guide
+Have a contribution guide for github code submition
+
 Currently the document is difficult for reading, I think we need to seperate the content from PostgreSQL reference, make a standalone document for Postgres-X2.
 
 # Community
