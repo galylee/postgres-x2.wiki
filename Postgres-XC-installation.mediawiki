@@ -1,6 +1,6 @@
 <center>'''Postgres-XC/XL/X2数据库安装手册'''</center>
 
-''功能介绍''
+'''功能介绍'''
 
 Postgres-XC/XL/X2是一个开源项目。它提供了一个多主同步、透明的PostgreSQL的集群解决方案。不同于其它集群工具的特点是它在写入数据的时候具有很强的可扩展性，很好的引入了多主架构的集群环境概念。多主意味着在写入数据的时候不再受单一主节点的限制，在写入速度上将有很好的提升。
 
@@ -18,7 +18,7 @@ Datanode存储实际的数据。表会在所有的datanode之间被分发或者�
 
 先准备6台机器。1台使用LVS进行负荷分担、1台作GTM、1台作GTM_Standby、剩下的3台作为Coordinator和Datanode节点。
 
-操作系统信息为：
+操作系统信息：
 
     <nowiki>[</nowiki>root@localhost ~]# cat /etc/issue
     CentOS release 6.3 (Final)
@@ -27,9 +27,7 @@ Datanode存储实际的数据。表会在所有的datanode之间被分发或者�
     Linux <nowiki>localhost.lo</nowiki>caldomain <nowiki>2.6.32-279.el</nowiki>6.x86_64 #1 SMP Fri Jun 22 12:19:21 UTC 2012 x86_64 x86_64 x86_64 GNU/Linux
 
 安装用户：   pgxc
-
 安装根目录： /home/pgxc
-
 
 IP资源分配如下： 
 
@@ -528,20 +526,16 @@ LVS是Linux Virtual Server的简写，即Linux虚拟服务器，是一个虚拟�
 
 '''数据库连接及简单测试'''
 
+通过coordinator连接数据库：
+
     $ psql -h 192.168.18.206 -p 5432 -d postgres -U pgxc
 
 格式说明：
-
-psql  -h hostname/ip  -d database_name  -p port -U username
-
-Hostname/ip:为安装有数据库的主机名称或IP地址
-
-Database_name：数据库名称
-
-Port：端口号，端口号为5432时可省略。
-
-Username：连接该数据库使用的用户名
-
+    psql  -h hostname/ip  -d database_name  -p port -U username
+hostname/ip:为安装有数据库的主机名称或IP地址
+database_name：数据库名称
+port：端口号，端口号为5432时可省略
+username：连接该数据库使用的用户名
 
     Postgres#create table test(id integer);
     Postgres#insert into test values(1);
@@ -553,6 +547,3 @@ Username：连接该数据库使用的用户名
     Postgres#execute direct on(datanode4) ‘select * from test’;
 
 可以看出该数据分布到不同的数据节点上。
-
-
-
