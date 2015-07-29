@@ -1,6 +1,6 @@
 <center>'''Postgres-XC/XL/X2数据库安装手册'''</center>
 
-'''功能介绍'''
+''功能介绍''
 
 Postgres-XC/XL/X2是一个开源项目。它提供了一个多主同步、透明的PostgreSQL的集群解决方案。不同于其它集群工具的特点是它在写入数据的时候具有很强的可扩展性，很好的引入了多主架构的集群环境概念。多主意味着在写入数据的时候不再受单一主节点的限制，在写入速度上将有很好的提升。
 
@@ -473,11 +473,8 @@ pgxc_ctl有自己的工作目录，一般为$HOME/pgxc_ctl/。在该目录下存
 数据库的参数主要涉及到两个配置文件：<nowiki>postgres.co</nowiki>nf （配置数据库的基本信息）、<nowiki>pg_hba.co</nowiki>nf（配置数据库的访问权限信息）。这两个配置文件的路径在对应的节点子目录中。
 
 p<nowiki>ostgres.co</nowiki>nf常用修改项：
-
 listen_addresses : 监听地址
-
 port：监听端口
-
 max_connections：支持最大连接数
 
 <nowiki>pg_hba.co</nowiki>nf配置项：
@@ -485,13 +482,9 @@ max_connections：支持最大连接数
     host    all    all             127.0.0.1/32            trust
 
 第一个域host：一般情况下使用host（有local和host两种）
-
 第二个域all：表示数据库
-
 第三个域all：表示用户
-
 第四个域IP地址：将会对ip地址进行过滤，满足过滤规则的可以连接，如：192.168.1.0/24表示192.168.1.0网段的可以进行连接，192.168.1.0/16表示192.168.0.0网段的可以连接。
-
 第五个域trust：表示鉴权方式，此处为完全信任，可以是"trust", "md5", "password"等。
 
 '''LVS配置(可选)'''
@@ -560,5 +553,6 @@ Username：连接该数据库使用的用户名
     Postgres#execute direct on(datanode4) ‘select * from test’;
 
 可以看出该数据分布到不同的数据节点上。
+
 
 
