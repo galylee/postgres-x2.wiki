@@ -1,7 +1,4 @@
-#Get start
-#[Postgres-XC installation manual(Chinese)](http://asdliuquan.blog.163.com/blog/static/24327303820156291530990/#)
-
-
+Postgres-XC installation manual(Chinese)
 
 # 功能介绍
 
@@ -21,8 +18,8 @@ Datanode存储实际的数据。表会在所有的datanode之间被分发或者�
 
 操作系统信息为：
 
-`
-  [root@localhost ~]# cat /etc/issue
+```   
+[root@localhost ~]# cat /etc/issue
 
   CentOS release 6.3 (Final)
 
@@ -31,9 +28,8 @@ Datanode存储实际的数据。表会在所有的datanode之间被分发或者�
   [root@localhost ~]# uname -a
 
   Linux localhost.localdomain 2.6.32-279.el6.x86_64 #1 SMP Fri Jun 22 12:19:21 UTC 2012 x86_64 x86_64 x86_64  GNU/Linux
-`
+``` 
  
-
 安装用户：   pgxc
 安装根目录： /home/pgxc
 IP资源分配如下：
