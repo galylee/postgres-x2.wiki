@@ -206,44 +206,30 @@ datanode3 poolerPorts
  注意：分布式数据库的环境搭建、安装、维护等均在数据库所在的主机上进行操作，即gtm、gtm_standby、cd1、cd2、cd3。
 分布式数据库环境准备 (所有主机)
 
-1.        安装依赖包
+* 安装依赖包
 
 在数据库安装前需要确认如下依赖包已经安装，推荐在安装操作系统时使用完全安装，完全安装将会包含postgres所需的依赖包。需要的依赖包如下：
 
  yum install -y flex bison readline-devel zlib-devel openjade docbook-style-dsssl 
 
-2.        新建pgxc用户
+* 新建pgxc用户
 
        因为分布式数据库是不能再root用户下运行的，所以在每台机器上都新建pgxc用户以及用户组：
-
        #groupadd pgxc           ----新建用户组
-
        #useradd -g pgxc pgxc     ----新建用户
-
        #passwd pgxc             ----修改新用户密码（为了后续方便操作，我将所有密码都设置为pgxc）
 
-3.        添加所有主机的域名信息
+* 添加所有主机的域名信息
 
        因为在使用pgxc_ctl的配置信息中会涉及，本次以192.168.18.160~168为例：
-
        #vi /etc/hosts
-
-127.0.0.1   localhost localhost.localdomain localhost4 localhost4.localdomain4
-
-::1         localhost localhost.localdomain localhost6 localhost6.localdomain6
-
-192.168.18.164  gtm
-
-192.168.18.165  gtm_standby
-
-192.168.18.166  cd1
-
-192.168.18.167  cd2
-
-192.168.18.168  cd3
-
- 
-
+       127.0.0.1   localhost localhost.localdomain localhost4 localhost4.localdomain4::1 
+              localhost localhost.localdomain localhost6 localhost6.localdomain6
+       192.168.18.164  gtm
+       192.168.18.165  gtm_standby
+       192.168.18.166  cd1
+       192.168.18.167  cd2
+       192.168.18.168  cd3
 并且，以GTM为例，在各自的主机上进行如下设置：
 
 [root@localhost ~]# hostname gtm
