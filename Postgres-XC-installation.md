@@ -198,9 +198,9 @@ datanode3 poolerPorts
  
 
 <br>分布式数据库软件信息：postgres-xl-v9.2-src.tar
-
 <br>注意：分布式数据库的环境搭建、安装、维护等均在数据库所在的主机上进行操作，即gtm、gtm_standby、cd1、cd2、cd3。
-分布式数据库环境准备 (所有主机)
+
+# 分布式数据库环境准备 (所有主机)
 
 * 安装依赖包
 
