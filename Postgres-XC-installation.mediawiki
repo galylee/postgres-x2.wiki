@@ -27,6 +27,7 @@ Datanode存储实际的数据。表会在所有的datanode之间被分发或者�
     Linux <nowiki>localhost.lo</nowiki>caldomain <nowiki>2.6.32-279.el</nowiki>6.x86_64 #1 SMP Fri Jun 22 12:19:21 UTC 2012 x86_64 x86_64 x86_64 GNU/Linux
 
 安装用户：   pgxc
+
 安装根目录： /home/pgxc
 
 IP资源分配如下： 
@@ -274,13 +275,13 @@ LVS软件信息：ipvsadm-1.24.tar
 
 '''环境准备 (所有主机)'''
 
-# '''安装依赖包'''
+#1 '''安装依赖包'''
 
 在数据库安装前需要确认如下依赖包已经安装，推荐在安装操作系统时使用完全安装，完全安装将会包含postgres所需的依赖包。需要的依赖包如下：
 
     yum install -y flex bison readline-devel zlib-devel openjade docbook-style-dsssl;
 
-# '''新建pgxc用户'''
+#2 '''新建pgxc用户'''
 
 因为分布式数据库是不能再root用户下运行的，所以在每台机器上都新建pgxc用户以及用户组：
 
@@ -288,7 +289,7 @@ LVS软件信息：ipvsadm-1.24.tar
     #useradd -g pgxc pgxc     ----新建用户
     #passwd pgxc             ----修改新用户密码（为了后续方便操作，我将所有密码都设置为pgxc）
 
-# '''添加所有主机的域名信息
+#3 '''添加所有主机的域名信息
 
 因为在使用pgxc_ctl的配置信息中会涉及，本次以192.168.18.160~168为例：
 
@@ -311,7 +312,7 @@ LVS软件信息：ipvsadm-1.24.tar
     HOSTNAME=gtm
 
 
-# '''建立信任关系'''
+#4 '''建立信任关系'''
 
 在所有机器上执行如下命令
 
@@ -347,7 +348,7 @@ LVS软件信息：ipvsadm-1.24.tar
 
 '''数据库安装(所有主机)'''
 
-# '''安装数据库'''
+#1 '''安装数据库'''
 
 目前本数据库采用的是编译安装的方式（也可以使用rpm安装）。
 
@@ -364,7 +365,7 @@ LVS软件信息：ipvsadm-1.24.tar
 
 
 
-# '''添加环境变量'''
+#2 '''添加环境变量'''
 
 在/home/pgxc/.bashrc中添加如下环境变量，添加完成后以pgxc用户执行source命令使其立即生效。
 
@@ -375,7 +376,7 @@ LVS软件信息：ipvsadm-1.24.tar
     <nowiki>[</nowiki>pgxc@gtm postgres-xl]$ source ~/.bashrc
 
 
-# '''放开防火墙限制'''
+#3 '''放开防火墙限制'''
 
 使用root权限，在'''所有'''数据库服务器上进行放开防火墙限制操作。
 
@@ -427,7 +428,7 @@ LVS软件信息：ipvsadm-1.24.tar
     <nowiki>[root@cd2 ~]# service </nowiki>iptables restart
 
 
-# '''配置节点信息'''
+#4 '''配置节点信息'''
 
 选择一个主机，以GTM为例，进入/home/pgxc/postgres-xl/contrib/pgxc_ctl目录中，执行pgxc_ctl命令：
 
@@ -470,12 +471,12 @@ pgxc_ctl有自己的工作目录，一般为$HOME/pgxc_ctl/。在该目录下存
 
 数据库的参数主要涉及到两个配置文件：<nowiki>postgres.co</nowiki>nf （配置数据库的基本信息）、<nowiki>pg_hba.co</nowiki>nf（配置数据库的访问权限信息）。这两个配置文件的路径在对应的节点子目录中。
 
-p<nowiki>ostgres.co</nowiki>nf常用修改项：
+<nowiki>postgres.conf</nowiki>常用修改项：
 listen_addresses : 监听地址
 port：监听端口
 max_connections：支持最大连接数
 
-<nowiki>pg_hba.co</nowiki>nf配置项：
+<nowiki>pg_hba.conf</nowiki>配置项：
 
     host    all    all             127.0.0.1/32            trust
 
@@ -491,7 +492,7 @@ LVS是Linux Virtual Server的简写，即Linux虚拟服务器，是一个虚拟�
 
 下面的操作，除掉特殊说明外，都是在LVS主备服务器上进行。
 
-# '''搭建准备'''
+#1 '''搭建准备'''
 
 确认操作系统已经打好的LVS的补丁，目前的操作系统一般都已经包含了该补丁：
 
@@ -513,15 +514,17 @@ LVS是Linux Virtual Server的简写，即Linux虚拟服务器，是一个虚拟�
 
     <nowiki>[</nowiki>root@localhost ~]# ln -s /usr/src/kernels<nowiki>/2.6.32-279.el</nowiki>6.x86_64/ /usr/src/linux/
 
-# '''安装ipvsadmin'''
+#2 '''安装ipvsadmin'''
 
     <nowiki>[</nowiki>root@localhost ~]# tar -zxf <nowiki>ipvsadm-1.24.tar.gz</nowiki> 
     <nowiki>[</nowiki>root@localhost ~]# cd ipvsadm-1.24
     <nowiki>[</nowiki>root@localhost ipvsadm-1.24]# make && make install
 
-# '''配置ipvsadmin'''
+#3 '''配置ipvsadmin'''
 
 在主备LVS服务器上运行<nowiki>lvsdr.sh</nowiki>脚本，以配置VS/DR模式的调度器。在每台coordinator上运行<nowiki>relserver.sh</nowiki>脚本。这两个脚本的配置参数请根据实际的配置情况进行修改。
+
+
 
 
 '''数据库连接及简单测试'''
