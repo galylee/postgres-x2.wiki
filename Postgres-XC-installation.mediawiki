@@ -494,7 +494,7 @@ max_connections：支持最大连接数
 
 第五个域trust：表示鉴权方式，此处为完全信任，可以是"trust", "md5", "password"等。
 
-''''''LVS配置'''
+'''LVS配置(可选)'''
 
 LVS是Linux Virtual Server的简写，即Linux虚拟服务器，是一个虚拟的服务器集群系统。VS/NAT、VS/TUN、VS/DR技术是LVS集群中实现的三种IP负载均衡技术。本次数据库搭建采用VS/DR模式。
 
@@ -532,6 +532,7 @@ LVS是Linux Virtual Server的简写，即Linux虚拟服务器，是一个虚拟�
 
 在主备LVS服务器上运行<nowiki>lvsdr.sh</nowiki>脚本，以配置VS/DR模式的调度器。在每台coordinator上运行<nowiki>relserver.sh</nowiki>脚本。这两个脚本的配置参数请根据实际的配置情况进行修改。
 
+
 '''数据库连接及简单测试'''
 
     $ psql -h 192.168.18.206 -p 5432 -d postgres -U pgxc
@@ -559,6 +560,5 @@ Username：连接该数据库使用的用户名
     Postgres#execute direct on(datanode4) ‘select * from test’;
 
 可以看出该数据分布到不同的数据节点上。
-
 
 
