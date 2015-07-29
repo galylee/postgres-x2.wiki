@@ -34,61 +34,36 @@ Linux localhost.localdomain 2.6.32-279.el6.x86_64 #1 SMP Fri Jun 22 12:19:21 UTC
 安装根目录： /home/pgxc
 IP资源分配如下：
 
-功能
-	
-
-主机名
-	
-
-IP地址
-
-LVS	
-
-lvs_master	
-
-192.168.18.160
-
-Global Transaction Manager
-	
-
-gtm
-	
-
-192.168.18.164
-
-Global Transaction Manager Standby
-	
-
-gtm_standby
-	
-
-192.168.18.165
-
-Coordinator1/Datanode1/GTM Proxy
-	
-
-cd1
-	
-
-192.168.18.166
-
-Coordinator2/Datanode2/GTM Proxy
-	
-
-cd2
-	
-
-192.168.18.167
-
-Coordinator3/Datanode3/GTM Proxy
-	
-
-cd3
-	
-
-192.168.18.168
-
- 
+{| border="1" cellspacing="0" cellpadding="5" align="left"
+! 功能
+! 主机名
+! IP地址
+|- 
+| LVS
+| lvs_master
+| 192.168.18.160
+|-
+| Global Transaction Manager
+| gtm
+| 192.168.18.164
+|-
+| Global Transaction Manager Standby
+| gtm_standby
+| 192.168.18.165
+|-
+| Coordinator1/Datanode1/GTM Proxy
+| cd1
+| 192.168.18.166
+|-
+| Coordinator1/Datanode1/GTM Proxy
+| cd2
+| 192.168.18.167
+|-
+| Coordinator1/Datanode1/GTM Proxy
+| cd3
+| 192.168.18.168
+|-
+|} 
 
 安装存储目录：
 
