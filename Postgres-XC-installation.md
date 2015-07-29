@@ -21,13 +21,13 @@ Datanode存储实际的数据。表会在所有的datanode之间被分发或者�
 ```   
 [root@localhost ~]# cat /etc/issue
 
-  CentOS release 6.3 (Final)
+CentOS release 6.3 (Final)
 
-  Kernel \r on an \m
+Kernel \r on an \m
 
-  [root@localhost ~]# uname -a
+[root@localhost ~]# uname -a
 
-  Linux localhost.localdomain 2.6.32-279.el6.x86_64 #1 SMP Fri Jun 22 12:19:21 UTC 2012 x86_64 x86_64 x86_64  GNU/Linux
+Linux localhost.localdomain 2.6.32-279.el6.x86_64 #1 SMP Fri Jun 22 12:19:21 UTC 2012 x86_64 x86_64 x86_64  GNU/Linux
 ``` 
  
 安装用户：   pgxc
@@ -197,9 +197,9 @@ datanode3 poolerPorts
 
  
 
-# 分布式数据库软件信息：postgres-xl-v9.2-src.tar
+<br>分布式数据库软件信息：postgres-xl-v9.2-src.tar
 
- 注意：分布式数据库的环境搭建、安装、维护等均在数据库所在的主机上进行操作，即gtm、gtm_standby、cd1、cd2、cd3。
+<br>注意：分布式数据库的环境搭建、安装、维护等均在数据库所在的主机上进行操作，即gtm、gtm_standby、cd1、cd2、cd3。
 分布式数据库环境准备 (所有主机)
 
 * 安装依赖包
@@ -332,7 +332,7 @@ export PATH=$PGHOME/bin:$PATH
 ``` 
  
 
-使用端口放通的方法如下：
+或者使用端口放通的方法如下：
 ``` 
 [root@cd2 ~]# vi /etc/sysconfig/iptables
 ``` 
@@ -399,14 +399,11 @@ export PATH=$PGHOME/bin:$PATH
 
 选择一个主机，以GTM为例，进入/home/pgxc/postgres-xl/contrib/pgxc_ctl目录中，执行pgxc_ctl命令：
 ``` 
-         [pgxc@gtm_standby pgxc_ctl]$ ./pgxc_ctl
-          Installing pgxc_ctl_bash script as /home/pgxc/pgxc_ctl/pgxc_ctl_bash.
-          ERROR: File "/home/pgxc/pgxc_ctl/pgxc_ctl.conf" not found or not a regular file. No such file or directory
-
+[pgxc@gtm_standby pgxc_ctl]$ ./pgxc_ctl
 Installing pgxc_ctl_bash script as /home/pgxc/pgxc_ctl/pgxc_ctl_bash.
-
+ERROR: File "/home/pgxc/pgxc_ctl/pgxc_ctl.conf" not found or not a regular file. No such file or directory
+Installing pgxc_ctl_bash script as /home/pgxc/pgxc_ctl/pgxc_ctl_bash.
 Reading configuration using /home/pgxc/pgxc_ctl/pgxc_ctl_bash --home /home/pgxc/pgxc_ctl --configuration /home/pgxc/pgxc_ctl/pgxc_ctl.conf
-
 Finished to read configuration.
 
    ******** PGXC_CTL START ***************
