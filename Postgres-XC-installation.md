@@ -14,7 +14,7 @@ Datanode存储实际的数据。表会在所有的datanode之间被分发或者�
 
 # 系统规划
 
-先准备5台机器。1台作GTM、1台作GTM_Standby、剩下的3台作为Coordinator和Datanode节点。
+先准备6台机器。1台使用LVS进行负荷分担、1台作GTM、1台作GTM_Standby、剩下的3台作为Coordinator和Datanode节点。
 
 操作系统信息为：
 
@@ -41,6 +41,12 @@ IP资源分配如下：
 	
 
 IP地址
+
+LVS	
+
+lvs_master	
+
+192.168.18.160
 
 Global Transaction Manager
 	
@@ -196,11 +202,11 @@ datanode3 poolerPorts
 20015
 
  
+<br>LVS软件信息：ipvsadm-1.24.tar
+<br>数据库信息：postgres-xl-v9.2-src.tar
+<br>注意：分布式数据库的环境搭建、安装、维护等均在数据库所在的主机上进行操作，即gtm、gtm_standby、cd1、cd2、cd3。LVS安装、维护均在lvs_master上。
 
-<br>分布式数据库软件信息：postgres-xl-v9.2-src.tar
-<br>注意：分布式数据库的环境搭建、安装、维护等均在数据库所在的主机上进行操作，即gtm、gtm_standby、cd1、cd2、cd3。
-
-# 分布式数据库环境准备 (所有主机)
+# 环境准备 (所有主机)
 
 * 安装依赖包
 
@@ -280,7 +286,7 @@ $scp ./authorized_keys pgxc@192.168.18.168:/home/pgxc/.ssh/
 $ssh pgxc@192.168.18.165 --如果不再提示输入密码，表示信任关系建立成功
 ``` 
 
-# 分布式数据库安装(所有主机)
+# 数据库安装(所有主机)
 
 * 安装数据库
 
@@ -421,13 +427,69 @@ pgxc_ctl有自己的工作目录，一般为$HOME/pgxc_ctl/。在该目录下存
 修改完成后，执行命令初始化所有数据库：
 ``` 
 $pgxc_ctl  -c pgxc_ctl.conf init all    --初始化完成后会自动启动
-
-         初始化完成后需要重启整个集群：
-
-         $pgxc_ctl  -c pgxc_ctl.conf stop all   ---停止整个分布式集群
-
+``` 
+初始化完成后需要重启整个集群：
+``` 
+$pgxc_ctl  -c pgxc_ctl.conf stop all   ---停止整个分布式集群
+``` 
+``` 
 $pgxc_ctl  -c pgxc_ctl.conf start all   --启动整个分布式集群
 ``` 
  
 
 注意：初始化信息如果返回错误，需要检查错误原因，常见错误时端口冲突、网络不通等待，请仔细检查。然后在所有主机上，停止运行的GTM进程和Postgres进程，并且删除安装文件/home/pgxc/pgxc。修改配置文件后重新初始化和重新启动。
+
+# LVS配置
+LVS是Linux Virtual Server的简写，即Linux虚拟服务器，是一个虚拟的服务器集群系统。VS/NAT、VS/TUN、VS/DR技术是LVS集群中实现的三种IP负载均衡技术。本次数据库搭建采用VS/DR模式。
+下面的操作，除掉特殊说明外，都是在LVS主备服务器上进行。
+* 搭建准备
+确认操作系统已经打好的LVS的补丁，目前的操作系统一般都已经包含了该补丁：
+```
+[root@localhost ~]# modprobe -l |grep ipvs
+kernel/net/netfilter/ipvs/ip_vs.ko
+kernel/net/netfilter/ipvs/ip_vs_rr.ko
+kernel/net/netfilter/ipvs/ip_vs_wrr.ko
+kernel/net/netfilter/ipvs/ip_vs_lc.ko
+kernel/net/netfilter/ipvs/ip_vs_wlc.ko
+kernel/net/netfilter/ipvs/ip_vs_lblc.ko
+kernel/net/netfilter/ipvs/ip_vs_lblcr.ko
+kernel/net/netfilter/ipvs/ip_vs_dh.ko
+kernel/net/netfilter/ipvs/ip_vs_sh.ko
+kernel/net/netfilter/ipvs/ip_vs_sed.ko
+kernel/net/netfilter/ipvs/ip_vs_nq.ko
+kernel/net/netfilter/ipvs/ip_vs_ftp.ko
+```
+创建连接：
+```
+[root@localhost ~]# ln -s /usr/src/kernels/2.6.32-279.el6.x86_64/ /usr/src/linux/
+```
+* 安装ipvsadmin
+```
+[root@localhost ~]# tar -zxf ipvsadm-1.24.tar.gz 
+[root@localhost ~]# cd ipvsadm-1.24
+[root@localhost ipvsadm-1.24]# make && make install
+```
+* 配置ipvsadmin
+在主备LVS服务器上运行lvsdr.sh脚本，以配置VS/DR模式的调度器。在每台coordinator上运行relserver.sh脚本。这两个脚本的配置参数请根据实际的配置情况进行修改。
+
+# 数据库连接及简单测试
+``` 
+$ psql -h 192.168.18.206 -p 5432 -d postgres -U pgxc
+``` 
+格式说明：
+<br>psql  -h hostname/ip  -d database_name  -p port -U username
+<br>Hostname/ip:为安装有数据库的主机名称或IP地址
+<br>Database_name：数据库名称
+<br>Port：端口号，端口号为5432时可省略。
+<br>Username：连接该数据库使用的用户名
+``` 
+Postgres#create table test(id integer);
+Postgres#insert into test values(1);
+.........
+Postgres#insert into test values(9);
+Postgres#execute direct on(datanode1) ‘select * from test’;
+Postgres#execute direct on(datanode2) ‘select * from test’;
+Postgres#execute direct on(datanode3) ‘select * from test’;
+Postgres#execute direct on(datanode4) ‘select * from test’;
+``` 
+可以看出该数据分布到不同的数据节点上。
