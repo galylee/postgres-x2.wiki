@@ -209,18 +209,18 @@ datanode3 poolerPorts
 * 安装依赖包
 
 在数据库安装前需要确认如下依赖包已经安装，推荐在安装操作系统时使用完全安装，完全安装将会包含postgres所需的依赖包。需要的依赖包如下：
-
- yum install -y flex bison readline-devel zlib-devel openjade docbook-style-dsssl 
+<br>`yum install -y flex bison readline-devel zlib-devel openjade docbook-style-dsssl `
+ 
 
 * 新建pgxc用户
-
+```      
        因为分布式数据库是不能再root用户下运行的，所以在每台机器上都新建pgxc用户以及用户组：
        #groupadd pgxc           ----新建用户组
        #useradd -g pgxc pgxc     ----新建用户
        #passwd pgxc             ----修改新用户密码（为了后续方便操作，我将所有密码都设置为pgxc）
-
+```
 * 添加所有主机的域名信息
-
+``` 
        因为在使用pgxc_ctl的配置信息中会涉及，本次以192.168.18.160~168为例：
        #vi /etc/hosts
        127.0.0.1   localhost localhost.localdomain localhost4 localhost4.localdomain4::1 
@@ -230,30 +230,23 @@ datanode3 poolerPorts
        192.168.18.166  cd1
        192.168.18.167  cd2
        192.168.18.168  cd3
+``` 
 并且，以GTM为例，在各自的主机上进行如下设置：
-
-[root@localhost ~]# hostname gtm
-
-[root@localhost ~]# vi /etc/sysconfig/network
-
-NETWORKING=yes
-
-HOSTNAME=gtm
-
- 
-
-4.        建立信任关系
-
-       在所有机器上执行如下命令
-
+``` 
+   [root@localhost ~]# hostname gtm
+   [root@localhost ~]# vi /etc/sysconfig/network
+   NETWORKING=yes
+   HOSTNAME=gtm
+``` 
+* 建立信任关系
+在所有机器上执行如下命令
+``` 
        # su - pgxc
+       $ssh-keygen -t rsa  提示需要输入时，全部回车即可，执行完该命令后将会生成id_rsa.pub文件。
+``` 
 
-       $ssh-keygen -t rsa
-
-   ---提示需要输入时，全部回车即可，执行完该命令后将会生成id_rsa.pub文件。
-
-    选择其中一台机器(任意一台,以164为例)，以pgxc用户在其上执行如下命令，根据提示输入密码等信息，生成authorized_keys文件:
-
+选择其中一台机器(任意一台,以164为例)，以pgxc用户在其上执行如下命令，根据提示输入密码等信息，生成authorized_keys文件:
+``` 
 $cd ~/.ssh
 
 $ scp pgxc@192.168.18.164:/home/pgxc/.ssh/id_rsa.pub /home/pgxc/.ssh/authorized_keys
@@ -273,9 +266,10 @@ $cat temp >> authorized_keys
 $ scp pgxc@192.168.18.168:/home/pgxc/.ssh/id_rsa.pub /home/pgxc/.ssh/temp
 
 $cat temp >> authorized_keys
+``` 
 
-    把authorized_keys拷贝到其他主机上
-
+把authorized_keys拷贝到其他主机上
+``` 
 $scp ./authorized_keys pgxc@192.168.18.165:/home/pgxc/.ssh/
 
 $scp ./authorized_keys pgxc@192.168.18.166:/home/pgxc/.ssh/
@@ -283,79 +277,71 @@ $scp ./authorized_keys pgxc@192.168.18.166:/home/pgxc/.ssh/
 $scp ./authorized_keys pgxc@192.168.18.167:/home/pgxc/.ssh/
 
 $scp ./authorized_keys pgxc@192.168.18.168:/home/pgxc/.ssh/
+``` 
 
-    进行如上操作后便建立起了所有机器间的信任关系,可以用如下方式进行测试信任关系是否建立成功,在pgxc用户下执行如下命令：
-
+进行如上操作后便建立起了所有机器间的信任关系,可以用如下方式进行测试信任关系是否建立成功,在pgxc用户下执行如下命令：
+``` 
 $ssh pgxc@192.168.18.165 --如果不再提示输入密码，表示信任关系建立成功
+``` 
 
 # 分布式数据库安装(所有主机)
 
-(1)   安装数据库
+* 安装数据库
 
 目前本数据库采用的是编译安装的方式（也可以使用rpm安装）。
 
 首先将postgres-xl-v9.2-src.tar.gz拷贝到指定目录，然后进行解压，下面以拷贝到/home/pgxc目录下为例,在所有机器上进行如下操作：
-
+``` 
          [pgxc@gtm ~]$ tar -zxf postgres-xl-v9.2-src.tar.gz
 
          [pgxc@gtm ~]$ cd postgres-xl
 
          [pgxc@gtm postgres-xl]$ ./configure  --prefix=/home/pgxc/pgxl  ---指定安装路径
 
-[pgxc@gtm postgres-xl]$ make
+         [pgxc@gtm postgres-xl]$ make
 
-[pgxc@gtm postgres-xl]$ make install
-
-        
+         [pgxc@gtm postgres-xl]$ make install        
 
          [pgxc@gtm postgres-xl]$ cd contrib/
 
-[pgxc@gtm postgres-xl]$ make
+         [pgxc@gtm postgres-xl]$ make
 
          [pgxc@gtm postgres-xl]$ make install 
+``` 
 
- 
-
-(2)   添加环境变量
+* 添加环境变量
 
 在/home/pgxc/.bashrc中添加如下环境变量，添加完成后以pgxc用户执行source命令使其立即生效。
-
-         export PGHOME=/home/pgxc/pgxl
-
+``` 
+export PGHOME=/home/pgxc/pgxl
 export PGUSER=pgxc
-
 export LD_LIBRARY_PATH=$PGHOME/lib:$LD_LIBRARY_PATH
-
 export PATH=$PGHOME/bin:$PATH
-
-        
-
 [pgxc@gtm postgres-xl]$ source ~/.bashrc
+``` 
 
- 
-
-(3)   放开防火墙限制
+*放开防火墙限制
 
 使用root权限，在所有数据库服务器上进行放开防火墙限制操作。
-
+``` 
 关闭防火墙的命令如下：
 
                    ---永久关闭
 
-#chkconfig iptables on   --重启后生效
+     #chkconfig iptables on   --重启后生效
 
                    --暂时关闭
 
-#service iptables stop    --重启后失效
-
+     #service iptables stop    --重启后失效
+``` 
  
 
 使用端口放通的方法如下：
-
+``` 
 [root@cd2 ~]# vi /etc/sysconfig/iptables
-
+``` 
 增加如下信息：
-
+``` 
 -A OUTPUT -p tcp --sport 5432 -j ACCEPT
 
 -A INPUT -p tcp --dport 5432 -j ACCEPT
@@ -411,18 +397,15 @@ export PATH=$PGHOME/bin:$PATH
 :wq！
 
 [root@cd2 ~]# service iptables restart
-
+``` 
  
-
-(4)   配置节点信息
+* 配置节点信息
 
 选择一个主机，以GTM为例，进入/home/pgxc/postgres-xl/contrib/pgxc_ctl目录中，执行pgxc_ctl命令：
-
+``` 
          [pgxc@gtm_standby pgxc_ctl]$ ./pgxc_ctl
-
-Installing pgxc_ctl_bash script as /home/pgxc/pgxc_ctl/pgxc_ctl_bash.
-
-ERROR: File "/home/pgxc/pgxc_ctl/pgxc_ctl.conf" not found or not a regular file. No such file or directory
+          Installing pgxc_ctl_bash script as /home/pgxc/pgxc_ctl/pgxc_ctl_bash.
+          ERROR: File "/home/pgxc/pgxc_ctl/pgxc_ctl.conf" not found or not a regular file. No such file or directory
 
 Installing pgxc_ctl_bash script as /home/pgxc/pgxc_ctl/pgxc_ctl_bash.
 
@@ -437,13 +420,13 @@ Current directory: /home/pgxc/pgxc_ctl
 PGXC prepare    ---执行该命令将会生成一份配置文件模板
 
 PGXC ^C
-
-         pgxc_ctl有自己的工作目录，一般为$HOME/pgxc_ctl/。在该目录下存有刚才生成的配置模板文件pgxc_ctl.conf以及一些日志信息。
+``` 
+pgxc_ctl有自己的工作目录，一般为$HOME/pgxc_ctl/。在该目录下存有刚才生成的配置模板文件pgxc_ctl.conf以及一些日志信息。
 
   在pgxc_ctl.conf中配置需要安装的节点信息。
 
 修改完成后，执行命令初始化所有数据库：
-
+``` 
 $pgxc_ctl  -c pgxc_ctl.conf init all    --初始化完成后会自动启动
 
          初始化完成后需要重启整个集群：
@@ -451,7 +434,7 @@ $pgxc_ctl  -c pgxc_ctl.conf init all    --初始化完成后会自动启动
          $pgxc_ctl  -c pgxc_ctl.conf stop all   ---停止整个分布式集群
 
 $pgxc_ctl  -c pgxc_ctl.conf start all   --启动整个分布式集群
-
+``` 
  
 
 注意：初始化信息如果返回错误，需要检查错误原因，常见错误时端口冲突、网络不通等待，请仔细检查。然后在所有主机上，停止运行的GTM进程和Postgres进程，并且删除安装文件/home/pgxc/pgxc。修改配置文件后重新初始化和重新启动。
