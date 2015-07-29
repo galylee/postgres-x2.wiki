@@ -1,4 +1,4 @@
-<center>'''Postgres-XC/XL/X2数据库安装手册'''</center>
+<center>'Postgres-XC/XL/X2数据库安装手册'</center>
 
 '''功能介绍'''
 
@@ -275,23 +275,23 @@ datanode3 poolerPorts
 
 LVS软件信息：ipvsadm-1.24.tar
 
-分布式数据库软件信息：<nowiki>postgres-xl-v9.2-src.ta</nowiki>r
+数据库软件信息：<nowiki>postgres-xl-v9.2-src.ta</nowiki>r
 
 
 
-'''注意：'''分布式数据库的环境搭建、安装、维护等均在数据库所在的主机上进行操作，即gtm、gtm_standby、cd1、cd2、cd3。LVS安装、维护均在lvs_master上。
+'''注意：'''数据库的环境搭建、安装、维护等均在数据库所在的主机上进行操作，即gtm、gtm_standby、cd1、cd2、cd3。LVS安装、维护均在lvs_master上。
 
-'''分布式数据库环境准备 (所有主机)'''
+'''环境准备 (所有主机)'''
 
 # '''安装依赖包'''
 
 在数据库安装前需要确认如下依赖包已经安装，推荐在安装操作系统时使用完全安装，完全安装将会包含postgres所需的依赖包。需要的依赖包如下：
 
-&nbsp;yum install -y flex bison readline-devel zlib-devel openjade docbook-style-dsssl&nbsp;
+    &nbsp;yum install -y flex bison readline-devel zlib-devel openjade docbook-style-dsssl&nbsp;
 
 # '''新建pgxc用户'''
 
-    因为分布式数据库是不能再root用户下运行的，所以在每台机器上都新建pgxc用户以及用户组：
+因为分布式数据库是不能再root用户下运行的，所以在每台机器上都新建pgxc用户以及用户组：
 
     #groupadd pgxc           ----新建用户组
 
@@ -299,89 +299,88 @@ LVS软件信息：ipvsadm-1.24.tar
 
     #passwd pgxc             ----修改新用户密码（为了后续方便操作，我将所有密码都设置为pgxc）
 
-# '''添加所有主机的域名信息'''
+# '''添加所有主机的域名信息
 
-    因为在使用pgxc_ctl的配置信息中会涉及，本次以192.168.18.160~168为例：
+因为在使用pgxc_ctl的配置信息中会涉及，本次以192.168.18.160~168为例：
 
     #vi /etc/hosts
 
-127.0.0.1   localhost <nowiki>localhost.lo</nowiki>caldomain localhost4 <nowiki>localhost4.lo</nowiki>caldomain4
+    127.0.0.1   localhost <nowiki>localhost.lo</nowiki>caldomain localhost4 <nowiki>localhost4.lo</nowiki>caldomain4
 
-::1         localhost <nowiki>localhost.lo</nowiki>caldomain localhost6 <nowiki>localhost6.lo</nowiki>caldomain6
+    ::1         localhost <nowiki>localhost.lo</nowiki>caldomain localhost6 <nowiki>localhost6.lo</nowiki>caldomain6
 
-192.168.18.160  lvs_master
+    192.168.18.160  lvs_master
 
-192.168.18.164  gtm
+    192.168.18.164  gtm
 
-192.168.18.165  gtm_standby
+	192.168.18.165  gtm_standby
 
-192.168.18.166  cd1
+	192.168.18.166  cd1
 
-192.168.18.167  cd2
+	192.168.18.167  cd2
 
-192.168.18.168  cd3
-
+	192.168.18.168  cd3
 
 
 并且，以GTM为例，在各自的主机上进行如下设置：
 
-<nowiki>[</nowiki>root@localhost ~]# hostname gtm
+	<nowiki>[</nowiki>root@localhost ~]# hostname gtm
 
-<nowiki>[</nowiki>root@localhost ~]# vi /etc/sysconfig/network
+	<nowiki>[</nowiki>root@localhost ~]# vi /etc/sysconfig/network
 
-NETWORKING=yes
+	NETWORKING=yes
 
-HOSTNAME=gtm
-
+	HOSTNAME=gtm
 
 
 # '''建立信任关系'''
 
-    在所有机器上执行如下命令
+在所有机器上执行如下命令
 
     # su - pgxc
 
     $ssh-keygen -t rsa
 
-   ---提示需要输入时，全部回车即可，执行完该命令后将会生成<nowiki>id_rsa.pu</nowiki>b文件。
+---提示需要输入时，全部回车即可，执行完该命令后将会生成<nowiki>id_rsa.pu</nowiki>b文件。
 
-    选择其中一台机器(任意一台,以164为例)，以pgxc用户在其上执行如下命令，根据提示输入密码等信息，生成authorized_keys文件:
+选择其中一台机器(任意一台,以164为例)，以pgxc用户在其上执行如下命令，根据提示输入密码等信息，生成authorized_keys文件:
 
-$cd ~/.ssh
+	$cd ~/.ssh
 
-$ scp pgxc@192.168.18.164:/home/pgxc/.ssh<nowiki>/id_rsa.pu</nowiki>b /home/pgxc/.ssh/authorized_keys
+	$ scp pgxc@192.168.18.164:/home/pgxc/.ssh<nowiki>/id_rsa.pu</nowiki>b /home/pgxc/.ssh/authorized_keys
 
-$ scp pgxc@192.168.18.165:/home/pgxc/.ssh<nowiki>/id_rsa.pu</nowiki>b /home/pgxc/.ssh/temp
+	$ scp pgxc@192.168.18.165:/home/pgxc/.ssh<nowiki>/id_rsa.pu</nowiki>b /home/pgxc/.ssh/temp
 
-$cat temp &gt;&gt; authorized_keys
+	$cat temp &gt;&gt; authorized_keys
 
-$ scp pgxc@192.168.18.166:/home/pgxc/.ssh<nowiki>/id_rsa.pu</nowiki>b /home/pgxc/.ssh/temp
+	$ scp pgxc@192.168.18.166:/home/pgxc/.ssh<nowiki>/id_rsa.pu</nowiki>b /home/pgxc/.ssh/temp
 
-$cat temp &gt;&gt; authorized_keys
+	$cat temp &gt;&gt; authorized_keys
 
-$ scp pgxc@192.168.18.167:/home/pgxc/.ssh<nowiki>/id_rsa.pu</nowiki>b /home/pgxc/.ssh/temp
+	$ scp pgxc@192.168.18.167:/home/pgxc/.ssh<nowiki>/id_rsa.pu</nowiki>b /home/pgxc/.ssh/temp
 
-$cat temp &gt;&gt; authorized_keys
+	$cat temp &gt;&gt; authorized_keys
 
-$ scp pgxc@192.168.18.168:/home/pgxc/.ssh<nowiki>/id_rsa.pu</nowiki>b /home/pgxc/.ssh/temp
+	$ scp pgxc@192.168.18.168:/home/pgxc/.ssh<nowiki>/id_rsa.pu</nowiki>b /home/pgxc/.ssh/temp
 
-$cat temp &gt;&gt; authorized_keys
+	$cat temp &gt;&gt; authorized_keys
 
-    把authorized_keys拷贝到其他主机上
+把authorized_keys拷贝到其他主机上
 
-$scp ./authorized_keys pgxc@192.168.18.165:/home/pgxc/.ssh/
+	$scp ./authorized_keys pgxc@192.168.18.165:/home/pgxc/.ssh/
 
-$scp ./authorized_keys pgxc@192.168.18.166:/home/pgxc/.ssh/
+	$scp ./authorized_keys pgxc@192.168.18.166:/home/pgxc/.ssh/
 
-$scp ./authorized_keys pgxc@192.168.18.167:/home/pgxc/.ssh/
+	$scp ./authorized_keys pgxc@192.168.18.167:/home/pgxc/.ssh/
 
-$scp ./authorized_keys pgxc@192.168.18.168:/home/pgxc/.ssh/
+	$scp ./authorized_keys pgxc@192.168.18.168:/home/pgxc/.ssh/
 
-    进行如上操作后便建立起了所有机器间的信任关系,可以用如下方式进行测试信任关系是否建立成功,在pgxc用户下执行如下命令：
+进行如上操作后便建立起了所有机器间的信任关系,可以用如下方式进行测试信任关系是否建立成功,在pgxc用户下执行如下命令：
 
-$ssh pgxc@192.168.18.165 --如果不再提示输入密码，表示信任关系建立成功
+	$ssh pgxc@192.168.18.165 --如果不再提示输入密码，表示信任关系建立成功
 
-'''分布式数据库安装(所有主机)'''
+
+'''数据库安装(所有主机)'''
 
 # '''安装数据库'''
 
@@ -395,15 +394,13 @@ $ssh pgxc@192.168.18.165 --如果不再提示输入密码，表示信任关系�
 
     <nowiki>[</nowiki>pgxc@gtm postgres-xl]$ ./configure  --prefix=/home/pgxc/pgxl  ---指定安装路径
 
-<nowiki>[</nowiki>pgxc@gtm postgres-xl]$ make
+    <nowiki>[</nowiki>pgxc@gtm postgres-xl]$ make
 
-<nowiki>[</nowiki>pgxc@gtm postgres-xl]$ make install
-
-    
+    <nowiki>[</nowiki>pgxc@gtm postgres-xl]$ make install
 
     <nowiki>[</nowiki>pgxc@gtm postgres-xl]$ cd contrib/
 
-<nowiki>[</nowiki>pgxc@gtm postgres-xl]$ make
+    <nowiki>[</nowiki>pgxc@gtm postgres-xl]$ make
 
     <nowiki>[</nowiki>pgxc@gtm postgres-xl]$ make install  
 
@@ -415,16 +412,13 @@ $ssh pgxc@192.168.18.165 --如果不再提示输入密码，表示信任关系�
 
     export PGHOME=/home/pgxc/pgxl
 
-export PGUSER=pgxc
+    export PGUSER=pgxc
 
-export LD_LIBRARY_PATH=$PGHOME/lib:$LD_LIBRARY_PATH
+    export LD_LIBRARY_PATH=$PGHOME/lib:$LD_LIBRARY_PATH
 
-export PATH=$PGHOME/bin:$PATH
+    export PATH=$PGHOME/bin:$PATH
 
-    
-
-<nowiki>[</nowiki>pgxc@gtm postgres-xl]$ source ~/.bashrc
-
+    <nowiki>[</nowiki>pgxc@gtm postgres-xl]$ source ~/.bashrc
 
 
 # '''放开防火墙限制'''
@@ -433,78 +427,77 @@ export PATH=$PGHOME/bin:$PATH
 
 关闭防火墙的命令如下：
 
-        ---永久关闭
+---永久关闭
 
-<nowiki>#</nowiki>chkconfig iptables on   --重启后生效
+    <nowiki>#</nowiki>chkconfig iptables on   --重启后生效
 
-        --暂时关闭
+--暂时关闭
 
-<nowiki>#</nowiki>service iptables stop    --重启后失效
+    <nowiki>#</nowiki>service iptables stop    --重启后失效
 
 
 
 使用端口放通的方法如下：
 
-<nowiki>[root@cd2 ~]# vi /</nowiki>etc/sysconfig/iptables
+    <nowiki>[root@cd2 ~]# vi /</nowiki>etc/sysconfig/iptables
 
 增加如下信息：
 
--A OUTPUT -p tcp --sport 5432 -j ACCEPT
+	-A OUTPUT -p tcp --sport 5432 -j ACCEPT
 
--A INPUT -p tcp --dport 5432 -j ACCEPT
+	-A INPUT -p tcp --dport 5432 -j ACCEPT
 
--A OUTPUT -p tcp --sport 5433 -j ACCEPT
+	-A OUTPUT -p tcp --sport 5433 -j ACCEPT
 
--A INPUT -p tcp --dport 5433 -j ACCEPT
+	-A INPUT -p tcp --dport 5433 -j ACCEPT
 
--A OUTPUT -p tcp --sport 5434 -j ACCEPT
+	-A OUTPUT -p tcp --sport 5434 -j ACCEPT
 
--A INPUT -p tcp --dport 5434 -j ACCEPT
+	-A INPUT -p tcp --dport 5434 -j ACCEPT
 
--A OUTPUT -p tcp --sport 15432 -j ACCEPT
+	-A OUTPUT -p tcp --sport 15432 -j ACCEPT
 
--A INPUT -p tcp --dport 15432 -j ACCEPT
+	-A INPUT -p tcp --dport 15432 -j ACCEPT
 
--A OUTPUT -p tcp --sport 15433 -j ACCEPT
+	-A OUTPUT -p tcp --sport 15433 -j ACCEPT
 
--A INPUT -p tcp --dport 15433 -j ACCEPT
+	-A INPUT -p tcp --dport 15433 -j ACCEPT
 
--A OUTPUT -p tcp --sport 15434 -j ACCEPT
+	-A OUTPUT -p tcp --sport 15434 -j ACCEPT
 
--A INPUT -p tcp --dport 15434 -j ACCEPT
+	-A INPUT -p tcp --dport 15434 -j ACCEPT
 
--A OUTPUT -p tcp --sport 20010 -j ACCEPT
+	-A OUTPUT -p tcp --sport 20010 -j ACCEPT
 
--A INPUT -p tcp --dport 20010 -j ACCEPT
+	-A INPUT -p tcp --dport 20010 -j ACCEPT
 
--A OUTPUT -p tcp --sport 20011 -j ACCEPT
+	-A OUTPUT -p tcp --sport 20011 -j ACCEPT
 
--A INPUT -p tcp --dport 20011 -j ACCEPT
+	-A INPUT -p tcp --dport 20011 -j ACCEPT
 
--A OUTPUT -p tcp --sport 20012 -j ACCEPT
+	-A OUTPUT -p tcp --sport 20012 -j ACCEPT
 
--A INPUT -p tcp --dport 20012 -j ACCEPT
+	-A INPUT -p tcp --dport 20012 -j ACCEPT
 
--A OUTPUT -p tcp --sport 20013 -j ACCEPT
+	-A OUTPUT -p tcp --sport 20013 -j ACCEPT
 
--A INPUT -p tcp --dport 20013 -j ACCEPT
+	-A INPUT -p tcp --dport 20013 -j ACCEPT
 
--A OUTPUT -p tcp --sport 20014 -j ACCEPT
+	-A OUTPUT -p tcp --sport 20014 -j ACCEPT
 
--A INPUT -p tcp --dport 20014 -j ACCEPT
+	-A INPUT -p tcp --dport 20014 -j ACCEPT
 
--A OUTPUT -p tcp --sport 20015 -j ACCEPT
+	-A OUTPUT -p tcp --sport 20015 -j ACCEPT
 
--A INPUT -p tcp --dport 20015 -j ACCEPT
+	-A INPUT -p tcp --dport 20015 -j ACCEPT
 
--A OUTPUT -p tcp --sport 20016 -j ACCEPT
+	-A OUTPUT -p tcp --sport 20016 -j ACCEPT
 
--A INPUT -p tcp --dport 20016 -j ACCEPT
+	-A INPUT -p tcp --dport 20016 -j ACCEPT
 
-:wq！
+	:wq！
 
-<nowiki>[root@cd2 ~]# service </nowiki>iptables restart
-
+	<nowiki>[root@cd2 ~]# service </nowiki>iptables restart
 
 
 # '''配置节点信息'''
@@ -513,23 +506,23 @@ export PATH=$PGHOME/bin:$PATH
 
     <nowiki>[</nowiki>pgxc@gtm_standby pgxc_ctl]$ ./pgxc_ctl
 
-Installing pgxc_ctl_bash script as /home/pgxc/pgxc_ctl/pgxc_ctl_bash.
+	Installing pgxc_ctl_bash script as /home/pgxc/pgxc_ctl/pgxc_ctl_bash.
 
-ERROR: File "/home/pgxc/pgxc_ctl/<nowiki>pgxc_ctl.co</nowiki>nf" not found or not a regular file. No such file or directory
+	ERROR: File "/home/pgxc/pgxc_ctl/<nowiki>pgxc_ctl.co</nowiki>nf" not found or not a regular file. No such file or directory
 
-Installing pgxc_ctl_bash script as /home/pgxc/pgxc_ctl/pgxc_ctl_bash.
+	Installing pgxc_ctl_bash script as /home/pgxc/pgxc_ctl/pgxc_ctl_bash.
 
-Reading configuration using /home/pgxc/pgxc_ctl/pgxc_ctl_bash --home /home/pgxc/pgxc_ctl --configuration /home/pgxc/pgxc_ctl/<nowiki>pgxc_ctl.co</nowiki>nf
+	Reading configuration using /home/pgxc/pgxc_ctl/pgxc_ctl_bash --home /home/pgxc/pgxc_ctl --configuration /home/pgxc/pgxc_ctl/<nowiki>pgxc_ctl.co</nowiki>nf
 
-Finished to read configuration.
+	Finished to read configuration.
 
-   ******** PGXC_CTL START ***************
+	   ******** PGXC_CTL START ***************
 
-Current directory: /home/pgxc/pgxc_ctl
+	Current directory: /home/pgxc/pgxc_ctl
 
-PGXC prepare    ---执行该命令将会生成一份配置文件模板
+	PGXC prepare    ---执行该命令将会生成一份配置文件模板
 
-PGXC ^C
+	PGXC ^C
 
 pgxc_ctl有自己的工作目录，一般为$HOME/pgxc_ctl/。在该目录下存有刚才生成的配置模板文件<nowiki>pgxc_ctl.co</nowiki>nf以及一些日志信息。
 
@@ -537,13 +530,13 @@ pgxc_ctl有自己的工作目录，一般为$HOME/pgxc_ctl/。在该目录下存
 
 修改完成后，执行命令初始化所有数据库：
 
-$pgxc_ctl  -c <nowiki>pgxc_ctl.co</nowiki>nf init all    --初始化完成后会自动启动
+	$pgxc_ctl  -c <nowiki>pgxc_ctl.co</nowiki>nf init all    --初始化完成后会自动启动
 
-    初始化完成后需要重启整个集群：
+初始化完成后需要重启整个集群：
 
     $pgxc_ctl  -c <nowiki>pgxc_ctl.co</nowiki>nf stop all   ---停止整个分布式集群
 
-$pgxc_ctl  -c <nowiki>pgxc_ctl.co</nowiki>nf start all   --启动整个分布式集群
+	$pgxc_ctl  -c <nowiki>pgxc_ctl.co</nowiki>nf start all   --启动整个分布式集群
 
 
 
@@ -553,13 +546,13 @@ $pgxc_ctl  -c <nowiki>pgxc_ctl.co</nowiki>nf start all   --启动整个分布式
 
 安装完成后的目录信息如下：
 
-<nowiki>[</nowiki>pgxc@cd1 nodes]$ pwd
+	<nowiki>[</nowiki>pgxc@cd1 nodes]$ pwd
 
-/home/pgxc/pgxc/nodes
+	/home/pgxc/pgxc/nodes
 
-<nowiki>[</nowiki>pgxc@cd1 nodes]$ ls
+	<nowiki>[</nowiki>pgxc@cd1 nodes]$ ls
 
-coordinator  coordinator_archlog  coordinator_s  datanode  datanode_archlog  datanode_s  gtm_pxy
+	coordinator  coordinator_archlog  coordinator_s  datanode  datanode_archlog  datanode_s  gtm_pxy
 
 数据库的参数主要涉及到两个配置文件：<nowiki>postgres.co</nowiki>nf （配置数据库的基本信息）、<nowiki>pg_hba.co</nowiki>nf（配置数据库的访问权限信息）。这两个配置文件的路径在对应的节点子目录中。
 
@@ -571,9 +564,9 @@ port：监听端口
 
 max_connections：支持最大连接数
 
-<nowiki>pg_hba.co</nowiki>nf配置项：
+	<nowiki>pg_hba.co</nowiki>nf配置项：
 
-host    all    all             127.0.0.1/32            trust
+	host    all    all             127.0.0.1/32            trust
 
 第一个域host：一般情况下使用host（有local和host两种）
 
@@ -595,43 +588,43 @@ LVS是Linux Virtual Server的简写，即Linux虚拟服务器，是一个虚拟�
 
 确认操作系统已经打好的LVS的补丁，目前的操作系统一般都已经包含了该补丁：
 
-<nowiki>[</nowiki>root@localhost ~]# modprobe -l |grep ipvs
+	<nowiki>[</nowiki>root@localhost ~]# modprobe -l |grep ipvs
 
-kernel/net/netfilter/ipvs/<nowiki>ip_vs.ko</nowiki>
+	kernel/net/netfilter/ipvs/<nowiki>ip_vs.ko</nowiki>
 
-kernel/net/netfilter/ipvs/<nowiki>ip_vs_rr.ko</nowiki>
+	kernel/net/netfilter/ipvs/<nowiki>ip_vs_rr.ko</nowiki>
 
-kernel/net/netfilter/ipvs/<nowiki>ip_vs_wrr.ko</nowiki>
+	kernel/net/netfilter/ipvs/<nowiki>ip_vs_wrr.ko</nowiki>
 
-kernel/net/netfilter/ipvs/<nowiki>ip_vs_lc.ko</nowiki>
+	kernel/net/netfilter/ipvs/<nowiki>ip_vs_lc.ko</nowiki>
 
-kernel/net/netfilter/ipvs/<nowiki>ip_vs_wlc.ko</nowiki>
+	kernel/net/netfilter/ipvs/<nowiki>ip_vs_wlc.ko</nowiki>
 
-kernel/net/netfilter/ipvs/<nowiki>ip_vs_lblc.ko</nowiki>
+	kernel/net/netfilter/ipvs/<nowiki>ip_vs_lblc.ko</nowiki>
 
-kernel/net/netfilter/ipvs/<nowiki>ip_vs_lblcr.ko</nowiki>
+	kernel/net/netfilter/ipvs/<nowiki>ip_vs_lblcr.ko</nowiki>
 
-kernel/net/netfilter/ipvs/<nowiki>ip_vs_dh.ko</nowiki>
+	kernel/net/netfilter/ipvs/<nowiki>ip_vs_dh.ko</nowiki>
 
-kernel/net/netfilter/ipvs/<nowiki>ip_vs_sh.ko</nowiki>
+	kernel/net/netfilter/ipvs/<nowiki>ip_vs_sh.ko</nowiki>
 
-kernel/net/netfilter/ipvs/<nowiki>ip_vs_sed.ko</nowiki>
+	kernel/net/netfilter/ipvs/<nowiki>ip_vs_sed.ko</nowiki>
 
-kernel/net/netfilter/ipvs/<nowiki>ip_vs_nq.ko</nowiki>
+	kernel/net/netfilter/ipvs/<nowiki>ip_vs_nq.ko</nowiki>
 
-kernel/net/netfilter/ipvs/<nowiki>ip_vs_ftp.ko</nowiki>
+	kernel/net/netfilter/ipvs/<nowiki>ip_vs_ftp.ko</nowiki>
 
 创建连接：
 
-<nowiki>[</nowiki>root@localhost ~]# ln -s /usr/src/kernels<nowiki>/2.6.32-279.el</nowiki>6.x86_64/ /usr/src/linux/
+	<nowiki>[</nowiki>root@localhost ~]# ln -s /usr/src/kernels<nowiki>/2.6.32-279.el</nowiki>6.x86_64/ /usr/src/linux/
 
 # '''安装ipvsadmin'''
 
-<nowiki>[</nowiki>root@localhost ~]# tar -zxf <nowiki>ipvsadm-1.24.tar.gz</nowiki> 
+	<nowiki>[</nowiki>root@localhost ~]# tar -zxf <nowiki>ipvsadm-1.24.tar.gz</nowiki> 
 
-<nowiki>[</nowiki>root@localhost ~]# cd ipvsadm-1.24
+	<nowiki>[</nowiki>root@localhost ~]# cd ipvsadm-1.24
 
-<nowiki>[</nowiki>root@localhost ipvsadm-1.24]# make && make install
+	<nowiki>[</nowiki>root@localhost ipvsadm-1.24]# make && make install
 
 # '''配置ipvsadmin'''
 
@@ -639,7 +632,7 @@ kernel/net/netfilter/ipvs/<nowiki>ip_vs_ftp.ko</nowiki>
 
 '''数据库连接及简单测试'''
 
-$ psql -h 192.168.18.206 -p 5432 -d postgres -U pgxc
+	$ psql -h 192.168.18.206 -p 5432 -d postgres -U pgxc
 
 格式说明：
 
@@ -655,22 +648,23 @@ Username：连接该数据库使用的用户名
 
 
 
-Postgres#create table test(id integer);
+	Postgres#create table test(id integer);
 
-Postgres#insert into test values(1);
+	Postgres#insert into test values(1);
 
-。。。。
+	。。。。
 
-Postgres#insert into test values(9);
+	Postgres#insert into test values(9);
 
-Postgres#execute direct on(datanode1) ‘select * from test’;
+	Postgres#execute direct on(datanode1) ‘select * from test’;
 
-Postgres#execute direct on(datanode2) ‘select * from test’;
+	Postgres#execute direct on(datanode2) ‘select * from test’;
 
-Postgres#execute direct on(datanode3) ‘select * from test’;
+	Postgres#execute direct on(datanode3) ‘select * from test’;
 
-Postgres#execute direct on(datanode4) ‘select * from test’;
+	Postgres#execute direct on(datanode4) ‘select * from test’;
 
 可以看出该数据分布到不同的数据节点上。
+
 
 
