@@ -1,8 +1,8 @@
 This is a document try to explain the source code internal of greenplum
 
-+ Postmaster
+# Postmaster
 here is the code for Postmaster
-```
+```C
     src/backend/postmaster/postmaster.c
     /* Postmaster main entry point*/
     |-PostmasterMain
@@ -20,6 +20,7 @@ here is the code for Postmaster
 ```
 2. Backend Process
 
+```C
     src/backend/tcop/postgres.c
     /* postgres main loop 
      * all backends, interactive or otherwise start here
@@ -46,7 +47,9 @@ here is the code for Postmaster
 				.......
 			}
 		}
+```
 
+```C
     exec_simple_query
     {
 	/*
@@ -96,8 +99,10 @@ here is the code for Postmaster
 	finish_xact_command();
       	
      }	
+```
 
-PortalStart
+```C
+    PortalStart
 	ExecutorStart(queryDesc, eflags);	
 	{
 		/*
@@ -124,8 +129,9 @@ PortalStart
 			cdbdisp_dispatchPlan(queryDesc, needDtxTwoPhase, true, estate->dispatcherState);
 		}
 	}	
-		
+```		
 
+```C
 /* Function AssignGangs runs on the QD and finishes construction of the
  * global slice table for a plan by assigning gangs allocated by the
  * executor factory to the slices of the slice table.
@@ -134,7 +140,9 @@ PortalStart
 AssignGangs
 	allocateGang
 		createGang
+```
 
+```C
 createGang
 	
 	/*
@@ -152,14 +160,16 @@ createGang
 		pthread_err = gp_pthread_create(&pParms->thread, thread_DoConnect, pParms, "createGang");
 	}
 
-		
+```
+
+```C		
 thread_DoConnect	
 	cdbconn_doConnect	
 		PQconnectdbParams
 		PQsetNoticeReceiver
-
+```
 		
- 
+```C
 /*
  * Compose and dispatch the MPPEXEC commands corresponding to a plan tree
  * within a complete parallel plan.  (A plan tree will correspond either
@@ -185,9 +195,9 @@ cdbdisp_dispatchPlan
 		cdbdisp_dispatchToGang();
 	}
   }
-  
+```
 
-
+```C
 BackendRun
     PostgresMain
         for (;;)
@@ -202,7 +212,9 @@ BackendRun
 			}
 		}  
 
+```
 
+```C
 /*
  * exec_mpp_query
  *
@@ -257,7 +269,9 @@ exec_mpp_query
 	finish_xact_command();
 		
 }
+```
 
+```C
 PortalStart
 	ExecutorStart(queryDesc, eflags);	
 	{	
@@ -276,6 +290,9 @@ PortalStart
 		InitPlan(queryDesc, eflags);
 	}
 
+```
+
+```C
 SetupInterconnect(estate);
 	if (Gp_interconnect_type == INTERCONNECT_TYPE_UDPIFC)
 		SetupUDPIFCInterconnect(estate);
@@ -283,13 +300,13 @@ SetupInterconnect(estate);
 		SetupUDPInterconnect(estate);
 	else if (Gp_interconnect_type == INTERCONNECT_TYPE_TCP)
 		SetupTCPInterconnect(estate);
-		   
+```		   
 
+```C
 SetupTCPInterconnect
 		/* initially kick-off any outgoing connections for mySlice. */
 		sendingChunkTransportState = startOutgoingConnections();
-		
-		
+				
         for (i = 0; i < n; i++)
 		{
 			index = i;
@@ -297,17 +314,22 @@ SetupTCPInterconnect
 			conn = &sendingChunkTransportState->conns[index];
 			setupOutgoingConnection(estate->interconnect_context, sendingChunkTransportState, conn);
 		}
+```
 
+```C
 setupOutgoingConnection
 	socket(addrs->ai_family, addrs->ai_socktype, addrs->ai_protocol);
 	bind(conn->sockfd, (struct sockaddr *)&saddr, saddr_len) 
 	connect(conn->sockfd, addrs->ai_addr, addrs->ai_addrlen);
-		
+```
+
+```C		
 PortalRun
 	PortalRunSelect
 		ExecutorRun
 		   ExecutePlan
-
+```
+```C
 ExecutePlan	
 
 	/*
@@ -323,7 +345,9 @@ ExecutePlan
 		ExecProcNode()
 	}
 
+```
 
+```C
 ExecMotion
    execMotionSender(node);
         doSendTuple
@@ -339,7 +363,9 @@ ExecMotion
 					RecvTupleChunkFromUDP
 						RecvTupleChunk
 
-						
+```
+
+```C						
 CreateDestReceiver
 	switch (dest)
 	{
@@ -347,18 +373,25 @@ CreateDestReceiver
 		case DestRemoteExecute:
 			return printtup_create_DR(dest, portal);	
 	}
-	
+```
+
+```C	
 printtup_create_DR
 	self->pub.receiveSlot = printtup_20;
 	self->pub.rStartup = printtup_startup;
 	self->pub.rShutdown = printtup_shutdown;
 	self->pub.rDestroy = printtup_destroy;	
-	
+```
+
+```C	
 printtup_startup
 	pq_puttextmessage('P', portalName);
 	SendRowDescriptionMessage();
-	
+```
+
+```C	
 printtup_20
 	pq_beginmessage(&buf, 'D');
 	pq_sendcountedtext(&buf, outputstr, strlen(outputstr), true);
 	pq_endmessage(&buf);
+```
