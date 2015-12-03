@@ -1,6 +1,8 @@
 This is a document try to explain the source code internal of greenplum
 
-# Postmaster
+#  1. Postmaster
+
+### Main
 here is the code for Postmaster
 ```C
     src/backend/postmaster/postmaster.c
@@ -18,7 +20,10 @@ here is the code for Postmaster
 		}		
 	}
 ```
-2. Backend Process
+
+# 2. QD：Backend Process
+
+### Backend Main 
 
 ```C
     src/backend/tcop/postgres.c
@@ -49,6 +54,8 @@ here is the code for Postmaster
 		}
 ```
 
+
+### QD query processing
 ```C
     exec_simple_query
     {
@@ -101,6 +108,7 @@ here is the code for Postmaster
      }	
 ```
 
+### Initianization
 ```C
     PortalStart
 	ExecutorStart(queryDesc, eflags);	
@@ -130,6 +138,8 @@ here is the code for Postmaster
 		}
 	}	
 ```		
+
+#### Setup Communication
 
 ```C
 /* Function AssignGangs runs on the QD and finishes construction of the
@@ -168,7 +178,8 @@ thread_DoConnect
 		PQconnectdbParams
 		PQsetNoticeReceiver
 ```
-		
+
+### Dispatch the plan from QD to QE
 ```C
 /*
  * Compose and dispatch the MPPEXEC commands corresponding to a plan tree
@@ -197,6 +208,10 @@ cdbdisp_dispatchPlan
   }
 ```
 
+
+# 3. QE：Backend Process
+
+### PostgresMain
 ```C
 BackendRun
     PostgresMain
@@ -214,6 +229,7 @@ BackendRun
 
 ```
 
+### Query Processing
 ```C
 /*
  * exec_mpp_query
@@ -271,6 +287,7 @@ exec_mpp_query
 }
 ```
 
+### Initialization
 ```C
 PortalStart
 	ExecutorStart(queryDesc, eflags);	
@@ -323,6 +340,7 @@ setupOutgoingConnection
 	connect(conn->sockfd, addrs->ai_addr, addrs->ai_addrlen);
 ```
 
+### Query Execution
 ```C		
 PortalRun
 	PortalRunSelect
@@ -365,6 +383,7 @@ ExecMotion
 
 ```
 
+### Send the result back
 ```C						
 CreateDestReceiver
 	switch (dest)
