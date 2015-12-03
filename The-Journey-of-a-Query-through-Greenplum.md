@@ -161,7 +161,7 @@ _**exec_simple_query**_
 			 * if in dispatch mode, time to serialize plan and query
 			 * trees, and fire off cdb_exec command to each of the qexecs
 			 */				
-			cdbdisp_dispatchPlan(queryDesc, needDtxTwoPhase, true, estate->dispatcherState);
+			cdbdisp_dispatchPlan();
 		}
 	}	
 ```		
@@ -196,7 +196,7 @@ createGang
 	 
 		DoConnectParms *pParms = &doConnectParmsAr[i];
 
-		pthread_err = gp_pthread_create(&pParms->thread, thread_DoConnect, pParms, "createGang");
+		pthread_err = gp_pthread_create(&pParms->thread, thread_DoConnect);
 	}
 
 ```
@@ -284,7 +284,7 @@ exec_mpp_query
 	/*
 	 * Deserialize the slice table, if there is one, and set up the local slice.
 	 */
-    sliceTable = (SliceTable *) deserializeNode(serializedSliceInfo, serializedSliceInfolen);
+    sliceTable = (SliceTable *) deserializeNode(serializedSliceInfo);
 	
 	/*
      * Deserialize the query execution plan (a PlannedStmt node), if there is one.
@@ -365,7 +365,8 @@ SetupTCPInterconnect
 			index = i;
 
 			conn = &sendingChunkTransportState->conns[index];
-			setupOutgoingConnection(estate->interconnect_context, sendingChunkTransportState, conn);
+			setupOutgoingConnection(estate->interconnect_context, 
+                                                sendingChunkTransportState, conn);
 		}
 ```
 _**setupOutgoingConnection**_
