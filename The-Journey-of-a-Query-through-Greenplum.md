@@ -19,15 +19,15 @@ _**PostmasterMain**_
     |-PostmasterMain
     |----ServerLoop /*Main idle loop of postmaster*/
          {
-	     for (;;)
-	     {
-	         if (FD_ISSET(ListenSocket[i], &rmask)) 
-		 {
-		     /*start backend process*/
-		     BackendStartup(port);
-		  }
-	      }		
-	 }
+             for (;;)
+             {
+                  if (FD_ISSET(ListenSocket[i], &rmask))  
+	          {
+         	     /*start backend process*/
+         	     BackendStartup(port);
+                   }
+              }		
+          }
 ```
 
 _**BackendStartup**_
