@@ -33,16 +33,18 @@ _**PostmasterMain**_
 _**BackendStartup**_
 ```C
    src/backend/postmaster/postmaster.c
-   BackendStartup
-       pid = fork_process();
-       if (pid == 0)
-       {
+   |-BackendStartup
+    {
+        pid = fork_process();
+        if (pid == 0)
+        {
             /* Perform additional initialization and client authentication */
             BackendInitialize(port);
             /* And run the backend */
             |-BackendRun(port);
             |--PostgresMain();
-       }
+        }
+     }
 ```
 
 ## QD：Backend Process
@@ -55,6 +57,7 @@ _**PostgresMain**_
      * all backends, interactive or otherwise start here
      */
     |-PostgresMain
+      {
         for (;;)
 		{	
 			/*
@@ -76,6 +79,7 @@ _**PostgresMain**_
 				.......
 			}
 		}
+        }
 ```
 
 
@@ -83,8 +87,8 @@ _**PostgresMain**_
 
 _**exec_simple_query**_
 ```C
-    exec_simple_query
-    {
+    |-exec_simple_query
+     {
 	/*
 	 * Start up a transaction command.
 	 */
@@ -131,13 +135,14 @@ _**exec_simple_query**_
 	 */
 	finish_xact_command();
       	
-     }	
+      }	
 ```
 
 ### Initianization
 **_PortalStart_**
 ```C
-    PortalStart
+    |-PortalStart
+      {
 	ExecutorStart(queryDesc, eflags);	
 	{
 		/*
@@ -163,7 +168,8 @@ _**exec_simple_query**_
 			 */				
 			cdbdisp_dispatchPlan();
 		}
-	}	
+	}
+      }	
 ```		
 
 #### Setup Communication
@@ -175,15 +181,15 @@ _**AssignGangs**_
  * executor factory to the slices of the slice table.
  *
  */
-AssignGangs
-	allocateGang
-		createGang
+    |-AssignGangs
+    |----allocateGang
+    |--------createGang
 ```
 
 __****createGang****__
 ```C
-createGang
-	
+    |-createGang
+      {	
 	/*
 	* The most threads we could have is segdb_count / gp_connections_per_thread, rounded up.
 	* This is equivalent to 1 + (segdb_count-1) / gp_connections_per_thread.
@@ -198,15 +204,15 @@ createGang
 
 		pthread_err = gp_pthread_create(&pParms->thread, thread_DoConnect);
 	}
-
+     }
 ```
 
 _**thread_DoConnect**_
 ```C		
-thread_DoConnect	
-	cdbconn_doConnect	
-		PQconnectdbParams
-		PQsetNoticeReceiver
+    |-thread_DoConnect	
+    |----cdbconn_doConnect	
+    |--------PQconnectdbParams
+    |--------PQsetNoticeReceiver
 ```
 
 ### Dispatch the plan from QD to QE
