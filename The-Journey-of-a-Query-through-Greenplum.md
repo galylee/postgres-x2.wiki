@@ -10,15 +10,15 @@ here is the code for Postmaster
 _**Main**_
 ```C
     src/backend/main/main.c 
-    |-Main
-    |----PostmasterMain
+    |-Main()
+    |----PostmasterMain()
 ```
 
 _**PostmasterMain**_
 ```C
     src/backend/postmaster/postmaster.c
     /* Postmaster main entry point*/
-    |-PostmasterMain
+    |-PostmasterMain()
     |----ServerLoop /*Main idle loop of postmaster*/
          {
              for (;;)
@@ -35,7 +35,7 @@ _**PostmasterMain**_
 _**BackendStartup**_
 ```C
    src/backend/postmaster/postmaster.c
-   |-BackendStartup
+   |-BackendStartup()
      {
          pid = fork_process();
          if (pid == 0)
@@ -58,7 +58,7 @@ _**PostgresMain**_
     /* postgres main loop 
      * all backends, interactive or otherwise start here
      */
-    |-PostgresMain
+    |-PostgresMain()
       {
         for (;;)
 		{	
@@ -89,7 +89,7 @@ _**PostgresMain**_
 
 _**exec_simple_query**_
 ```C
-    |-exec_simple_query
+    |-exec_simple_query()
      {
         /*
          * Start up a transaction command.
@@ -151,8 +151,7 @@ _**exec_simple_query**_
                 */
                 InitPlan(queryDesc, eflags);
 			
-                if (Gp_role == GP_ROLE_DISPATCH &&
-			queryDesc->plannedstmt->planTree->dispatch == DISPATCH_PARALLEL)
+                if (Gp_role == GP_ROLE_DISPATCH && dispatch == DISPATCH_PARALLEL)
                 {
                         /* Assign gang descriptions to the root slices of the slice forest. */
                         InitRootSlices(queryDesc);
@@ -162,13 +161,13 @@ _**exec_simple_query**_
                          * allocate gangs, and associate them with slices.
                          */
                          |-AssignGangs(queryDesc, gp_singleton_segindex);
-                         |----allocateGang
-                         |--------createGang
+                         |----allocateGang()
+                         |--------createGang()
                          |------------gp_pthread_create(&pParms->thread, thread_DoConnect)
-                         |----------------thread_DoConnect	
-                         |--------------------cdbconn_doConnect	
-                         |------------------------PQconnectdbParams
-                         |------------------------PQsetNoticeReceiver
+                         |----------------thread_DoConnect()	
+                         |--------------------cdbconn_doConnect()	
+                         |------------------------PQconnectdbParams()
+                         |------------------------PQsetNoticeReceiver()
 
                          /*			
                           * if in dispatch mode, time to serialize plan and query
