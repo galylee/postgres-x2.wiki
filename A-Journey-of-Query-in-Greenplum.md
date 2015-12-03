@@ -1,8 +1,9 @@
+This is a document try to explain the source code internal of greenplum
 
-src/backend/postmaster/postmaster.c
+ src/backend/postmaster/postmaster.c
 
-/* Postmaster main entry point*/
-PostmasterMain
+ /* Postmaster main entry point*/
+ PostmasterMain
 	/*Main idle loop of postmaster*/
 	ServerLoop
 	{
@@ -15,11 +16,11 @@ PostmasterMain
 			}
 		}		
 	}
-src/backend/tcop/postgres.c
 
-/* postgres main loop 
- * all backends, interactive or otherwise start here
- */
+ src/backend/tcop/postgres.c
+ /* postgres main loop 
+  * all backends, interactive or otherwise start here
+  */
     PostgresMain
         for (;;)
 		{	
