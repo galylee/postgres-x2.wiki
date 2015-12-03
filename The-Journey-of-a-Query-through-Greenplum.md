@@ -173,41 +173,12 @@ _**exec_simple_query**_
                           * if in dispatch mode, time to serialize plan and query
                           * trees, and fire off cdb_exec command to each of the qexecs
                           */				
-                         cdbdisp_dispatchPlan();
-                 }
+                         |-cdbdisp_dispatchPlan();
+                         |----cdbdisp_dispatchX()
+                         |--------cdbdisp_dispatchToGang(); 
+                  }
            }	
 ```		
-
-### Dispatch the plan from QD to QE
-_**cdbdisp_dispatchPlan**_
-```C
-/*
- * Compose and dispatch the MPPEXEC commands corresponding to a plan tree
- * within a complete parallel plan.  (A plan tree will correspond either
- * to an initPlan or to the main plan.)
- *
- */
-cdbdisp_dispatchPlan 
-  cdbdisp_dispatchX
-  {
-	/*
-	 * Now we need to call CDBDispatchCommand once per slice.  Each such
-	 * call dispatches a MPPEXEC command to each of the QEs assigned to
-	 * the slice.
-	 *
-	 * The QE information goes in two places: (1) in the argument to the
-	 * function CDBDispatchCommand, and (2) in the serialized
-	 * command sent to the QEs.
-	 *
-	 * So, for each slice in the tree...
-	 */
-	for (iSlice = 0; iSlice < nSlices; iSlice++)
-	{
-		cdbdisp_dispatchToGang();
-	}
-  }
-```
-
 
 # 2. Segment
 
