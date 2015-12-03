@@ -9,7 +9,7 @@ _**Main**_
 ```C
     src/backend/main/main.c 
     |-Main
-    |--PostmasterMain
+    |----PostmasterMain
 ```
 
 _**PostmasterMain**_
@@ -17,8 +17,8 @@ _**PostmasterMain**_
     src/backend/postmaster/postmaster.c
     /* Postmaster main entry point*/
     |-PostmasterMain
-    |--ServerLoop /*Main idle loop of postmaster*/
-       {
+    |----ServerLoop /*Main idle loop of postmaster*/
+         {
 		for (;;)
 		{
 			if (FD_ISSET(ListenSocket[i], &rmask)) 
@@ -27,23 +27,23 @@ _**PostmasterMain**_
 				BackendStartup(port);
 			}
 		}		
-	}
+	 }
 ```
 
 _**BackendStartup**_
 ```C
    src/backend/postmaster/postmaster.c
    |-BackendStartup
-    {
-        pid = fork_process();
-        if (pid == 0)
-        {
+     {
+         pid = fork_process();
+         if (pid == 0)
+         {
             /* Perform additional initialization and client authentication */
             BackendInitialize(port);
             /* And run the backend */
             |-BackendRun(port);
-            |--PostgresMain();
-        }
+            |----PostgresMain();
+         }
      }
 ```
 
