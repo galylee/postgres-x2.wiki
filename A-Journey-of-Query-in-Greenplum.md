@@ -2,10 +2,9 @@ This is a document try to explain the source code internal of greenplum
 
     src/backend/postmaster/postmaster.c
     /* Postmaster main entry point*/
-    PostmasterMain
-	/*Main idle loop of postmaster*/
-	ServerLoop
-	{
+    |-PostmasterMain
+    |--ServerLoop /*Main idle loop of postmaster*/
+       {
 		for (;;)
 		{
 			if (FD_ISSET(ListenSocket[i], &rmask)) 
@@ -16,11 +15,11 @@ This is a document try to explain the source code internal of greenplum
 		}		
 	}
 
- src/backend/tcop/postgres.c
- /* postgres main loop 
-  * all backends, interactive or otherwise start here
-  */
-    PostgresMain
+    src/backend/tcop/postgres.c
+    /* postgres main loop 
+     * all backends, interactive or otherwise start here
+     */
+    |-PostgresMain
         for (;;)
 		{	
 			/*
@@ -43,8 +42,8 @@ This is a document try to explain the source code internal of greenplum
 			}
 		}
 
-exec_simple_query
-{
+    exec_simple_query
+    {
 	/*
 	 * Start up a transaction command.
 	 */
@@ -72,7 +71,7 @@ exec_simple_query
 	 */
 	PortalStart();
 					
-    /*
+        /*
 	 * Now we can create the destination receiver object.
 	 */
 	receiver = CreateDestReceiver(dest, portal);
@@ -90,8 +89,8 @@ exec_simple_query
 	 * Close down transaction statement, if one is open.
 	 */
 	finish_xact_command();
-	
-}	
+      	
+     }	
 
 PortalStart
 	ExecutorStart(queryDesc, eflags);	
