@@ -1,7 +1,7 @@
 This is a document try to explain the source code internal of greenplum
 
 1. Postmaster
-
+here is the code for Postmaster
     src/backend/postmaster/postmaster.c
     /* Postmaster main entry point*/
     |-PostmasterMain
