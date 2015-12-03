@@ -161,7 +161,14 @@ _**exec_simple_query**_
                          * Since we intend to execute the plan, inventory the slice tree,
                          * allocate gangs, and associate them with slices.
                          */
-                         AssignGangs(queryDesc, gp_singleton_segindex);
+                         |-AssignGangs(queryDesc, gp_singleton_segindex);
+                         |----allocateGang
+                         |--------createGang
+                         |------------gp_pthread_create(&pParms->thread, thread_DoConnect)
+                         |----------------thread_DoConnect	
+                         |--------------------cdbconn_doConnect	
+                         |------------------------PQconnectdbParams
+                         |------------------------PQsetNoticeReceiver
 
                          /*			
                           * if in dispatch mode, time to serialize plan and query
@@ -171,49 +178,6 @@ _**exec_simple_query**_
                  }
            }	
 ```		
-
-#### Setup Communication
-
-_**AssignGangs**_
-```C
-/* Function AssignGangs runs on the QD and finishes construction of the
- * global slice table for a plan by assigning gangs allocated by the
- * executor factory to the slices of the slice table.
- *
- */
-    |-AssignGangs
-    |----allocateGang
-    |--------createGang
-```
-
-__****createGang****__
-```C
-    |-createGang
-      {	
-	/*
-	* The most threads we could have is segdb_count / gp_connections_per_thread, rounded up.
-	* This is equivalent to 1 + (segdb_count-1) / gp_connections_per_thread.
-	* We allocate enough memory for this many DoConnectParms structures,
-	* even though we may not use them all.
-	*/
-		
-	for (i = 0; i < threadCount; i++)
-	{
-	 
-		DoConnectParms *pParms = &doConnectParmsAr[i];
-
-		pthread_err = gp_pthread_create(&pParms->thread, thread_DoConnect);
-	}
-     }
-```
-
-_**thread_DoConnect**_
-```C		
-    |-thread_DoConnect	
-    |----cdbconn_doConnect	
-    |--------PQconnectdbParams
-    |--------PQsetNoticeReceiver
-```
 
 ### Dispatch the plan from QD to QE
 _**cdbdisp_dispatchPlan**_
