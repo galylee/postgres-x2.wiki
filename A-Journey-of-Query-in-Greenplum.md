@@ -1,9 +1,8 @@
 This is a document try to explain the source code internal of greenplum
 
- src/backend/postmaster/postmaster.c
-
- /* Postmaster main entry point*/
- PostmasterMain
+    src/backend/postmaster/postmaster.c
+    /* Postmaster main entry point*/
+    PostmasterMain
 	/*Main idle loop of postmaster*/
 	ServerLoop
 	{
