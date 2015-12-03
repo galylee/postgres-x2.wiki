@@ -1,9 +1,11 @@
 This is a document try to explain the source code internal of greenplum
 
-#  1. Postmaster
+#  1.  Master
 
-### Main
+## Main
 here is the code for Postmaster
+
+_**PostmasterMain**_
 ```C
     src/backend/postmaster/postmaster.c
     /* Postmaster main entry point*/
@@ -21,10 +23,10 @@ here is the code for Postmaster
 	}
 ```
 
-# 2. QD：Backend Process
+## QD：Backend Process
 
 ### Backend Main 
-
+_**PostgresMain**_
 ```C
     src/backend/tcop/postgres.c
     /* postgres main loop 
@@ -56,6 +58,8 @@ here is the code for Postmaster
 
 
 ### QD query processing
+
+_**exec_simple_query**_
 ```C
     exec_simple_query
     {
@@ -109,6 +113,7 @@ here is the code for Postmaster
 ```
 
 ### Initianization
+**_PortalStart_**
 ```C
     PortalStart
 	ExecutorStart(queryDesc, eflags);	
@@ -141,6 +146,7 @@ here is the code for Postmaster
 
 #### Setup Communication
 
+_**AssignGangs**_
 ```C
 /* Function AssignGangs runs on the QD and finishes construction of the
  * global slice table for a plan by assigning gangs allocated by the
@@ -152,6 +158,7 @@ AssignGangs
 		createGang
 ```
 
+__****createGang****__
 ```C
 createGang
 	
@@ -172,6 +179,7 @@ createGang
 
 ```
 
+_**thread_DoConnect**_
 ```C		
 thread_DoConnect	
 	cdbconn_doConnect	
@@ -180,6 +188,7 @@ thread_DoConnect
 ```
 
 ### Dispatch the plan from QD to QE
+_**cdbdisp_dispatchPlan**_
 ```C
 /*
  * Compose and dispatch the MPPEXEC commands corresponding to a plan tree
@@ -209,9 +218,12 @@ cdbdisp_dispatchPlan
 ```
 
 
-# 3. QE：Backend Process
+# 2. Segment
+
+## QE：Backend Process
 
 ### PostgresMain
+__**BackendRun**__
 ```C
 BackendRun
     PostgresMain
@@ -230,6 +242,7 @@ BackendRun
 ```
 
 ### Query Processing
+_**exec_mpp_query**_
 ```C
 /*
  * exec_mpp_query
@@ -288,6 +301,7 @@ exec_mpp_query
 ```
 
 ### Initialization
+_**PortalStart**_
 ```C
 PortalStart
 	ExecutorStart(queryDesc, eflags);	
@@ -308,7 +322,7 @@ PortalStart
 	}
 
 ```
-
+_**SetupInterconnect**_
 ```C
 SetupInterconnect(estate);
 	if (Gp_interconnect_type == INTERCONNECT_TYPE_UDPIFC)
@@ -318,7 +332,7 @@ SetupInterconnect(estate);
 	else if (Gp_interconnect_type == INTERCONNECT_TYPE_TCP)
 		SetupTCPInterconnect(estate);
 ```		   
-
+_**SetupTCPInterconnect**_
 ```C
 SetupTCPInterconnect
 		/* initially kick-off any outgoing connections for mySlice. */
@@ -332,7 +346,7 @@ SetupTCPInterconnect
 			setupOutgoingConnection(estate->interconnect_context, sendingChunkTransportState, conn);
 		}
 ```
-
+_**setupOutgoingConnection**_
 ```C
 setupOutgoingConnection
 	socket(addrs->ai_family, addrs->ai_socktype, addrs->ai_protocol);
@@ -341,12 +355,15 @@ setupOutgoingConnection
 ```
 
 ### Query Execution
+_**PortalRun**_
 ```C		
 PortalRun
 	PortalRunSelect
 		ExecutorRun
 		   ExecutePlan
 ```
+
+_**ExecutePlan**_
 ```C
 ExecutePlan	
 
@@ -364,7 +381,7 @@ ExecutePlan
 	}
 
 ```
-
+_**ExecMotion**_
 ```C
 ExecMotion
    execMotionSender(node);
@@ -384,6 +401,8 @@ ExecMotion
 ```
 
 ### Send the result back
+
+_**CreateDestReceiver**_
 ```C						
 CreateDestReceiver
 	switch (dest)
@@ -394,6 +413,7 @@ CreateDestReceiver
 	}
 ```
 
+_**printtup_create_DR**_
 ```C	
 printtup_create_DR
 	self->pub.receiveSlot = printtup_20;
@@ -402,12 +422,13 @@ printtup_create_DR
 	self->pub.rDestroy = printtup_destroy;	
 ```
 
+_**printtup_startup**_
 ```C	
 printtup_startup
 	pq_puttextmessage('P', portalName);
 	SendRowDescriptionMessage();
 ```
-
+_**printtup_20**_
 ```C	
 printtup_20
 	pq_beginmessage(&buf, 'D');
