@@ -1,6 +1,6 @@
 This is a document try to explain the source code internal of greenplum
 
-+Postmaster
++ Postmaster
 here is the code for Postmaster
 
     src/backend/postmaster/postmaster.c
