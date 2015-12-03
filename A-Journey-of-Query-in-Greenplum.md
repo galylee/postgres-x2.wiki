@@ -1,5 +1,6 @@
 This is a document try to explain the source code internal of greenplum
 
+1. Postmaster
     src/backend/postmaster/postmaster.c
     /* Postmaster main entry point*/
     |-PostmasterMain
@@ -14,6 +15,8 @@ This is a document try to explain the source code internal of greenplum
 			}
 		}		
 	}
+
+2. Backend Process
 
     src/backend/tcop/postgres.c
     /* postgres main loop 
