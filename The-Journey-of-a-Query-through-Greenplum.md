@@ -1,6 +1,8 @@
 This is a document try to explain the source code internal of greenplum
 
-#  1.  Master
+1.  Master
+
+***
 
 ## Main
 here is the code for Postmaster
@@ -89,51 +91,51 @@ _**exec_simple_query**_
 ```C
     |-exec_simple_query
      {
-	/*
-	 * Start up a transaction command.
-	 */
-	start_xact_command();
+        /*
+         * Start up a transaction command.
+         */
+         start_xact_command();
 
-	/*
-	 * Do basic parsing of the query or queries 
-	 */
-	parsetree_list = pg_parse_query(query_string);	
+         /*
+         * Do basic parsing of the query or queries 
+         */
+         parsetree_list = pg_parse_query(query_string);	
 	
-	/*
-	 * OK to analyze, rewrite, and plan this query.
-	 */	
-	querytree_list = pg_analyze_and_rewrite();
+         /*
+          * OK to analyze, rewrite, and plan this query.
+          */	
+         querytree_list = pg_analyze_and_rewrite();
 
-	plantree_list = pg_plan_queries(querytree_list, NULL, false);	
+         plantree_list = pg_plan_queries(querytree_list, NULL, false);	
 
-	/*
-	 * Create unnamed portal to run the query or queries in.
-	 */
-	portal = CreatePortal("", true, true);	
+         /*
+         * Create unnamed portal to run the query or queries in.
+         */
+         portal = CreatePortal("", true, true);	
 	
-	/* 
-	 * Start the portal. 
-	 */
-	PortalStart();
+         /* 
+          * Start the portal. 
+          */
+         PortalStart();
 					
         /*
-	 * Now we can create the destination receiver object.
-	 */
-	receiver = CreateDestReceiver(dest, portal);
+         * Now we can create the destination receiver object.
+         */
+         receiver = CreateDestReceiver(dest, portal);
 
-	/*
-	 * Run the portal to completion, and then drop it (and the receiver).
-	 */
-	(void) PortalRun();
+         /*
+          * Run the portal to completion, and then drop it (and the receiver).
+          */
+         (void) PortalRun();
 
-	(*receiver->rDestroy) (receiver);
+         (*receiver->rDestroy) (receiver);
 	
-	PortalDrop(portal, false);
+         PortalDrop(portal, false);
 	
-	/*
-	 * Close down transaction statement, if one is open.
-	 */
-	finish_xact_command();
+         /*
+         * Close down transaction statement, if one is open.
+         */
+         finish_xact_command();
       	
       }	
 ```
@@ -142,34 +144,32 @@ _**exec_simple_query**_
 **_PortalStart_**
 ```C
     |-PortalStart
-      {
-	ExecutorStart(queryDesc, eflags);	
-	{
-		/*
-		 * Initialize the plan state tree
-		 */
-		InitPlan(queryDesc, eflags);
+    |----ExecutorStart(queryDesc, eflags);	
+         {
+               /*
+                * Initialize the plan state tree
+                */
+                InitPlan(queryDesc, eflags);
 			
-		if (Gp_role == GP_ROLE_DISPATCH &&
+                if (Gp_role == GP_ROLE_DISPATCH &&
 			queryDesc->plannedstmt->planTree->dispatch == DISPATCH_PARALLEL)
-		{
-			/* Assign gang descriptions to the root slices of the slice forest. */
-			InitRootSlices(queryDesc);
+                {
+                        /* Assign gang descriptions to the root slices of the slice forest. */
+                        InitRootSlices(queryDesc);
 				
-			/*
-			 * Since we intend to execute the plan, inventory the slice tree,
-			 * allocate gangs, and associate them with slices.
-			 */
-			AssignGangs(queryDesc, gp_singleton_segindex);
+                        /*
+                         * Since we intend to execute the plan, inventory the slice tree,
+                         * allocate gangs, and associate them with slices.
+                         */
+                         AssignGangs(queryDesc, gp_singleton_segindex);
 
-			/*			
-			 * if in dispatch mode, time to serialize plan and query
-			 * trees, and fire off cdb_exec command to each of the qexecs
-			 */				
-			cdbdisp_dispatchPlan();
-		}
-	}
-      }	
+                         /*			
+                          * if in dispatch mode, time to serialize plan and query
+                          * trees, and fire off cdb_exec command to each of the qexecs
+                          */				
+                         cdbdisp_dispatchPlan();
+                 }
+           }	
 ```		
 
 #### Setup Communication
