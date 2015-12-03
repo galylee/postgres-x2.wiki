@@ -5,6 +5,13 @@ This is a document try to explain the source code internal of greenplum
 ## Main
 here is the code for Postmaster
 
+_**Main**_
+```C
+    src/backend/main/main.c 
+    |-Main
+    |--PostmasterMain
+```
+
 _**PostmasterMain**_
 ```C
     src/backend/postmaster/postmaster.c
@@ -21,6 +28,21 @@ _**PostmasterMain**_
 			}
 		}		
 	}
+```
+
+_**BackendStartup**_
+```C
+   src/backend/postmaster/postmaster.c
+   BackendStartup
+       pid = fork_process();
+       if (pid == 0)
+       {
+            /* Perform additional initialization and client authentication */
+            BackendInitialize(port);
+            /* And run the backend */
+            |-BackendRun(port);
+            |--PostgresMain();
+       }
 ```
 
 ## QD：Backend Process
