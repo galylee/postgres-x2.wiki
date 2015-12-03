@@ -2,7 +2,7 @@ This is a document try to explain the source code internal of greenplum
 
 + Postmaster
 here is the code for Postmaster
-
+`
     src/backend/postmaster/postmaster.c
     /* Postmaster main entry point*/
     |-PostmasterMain
@@ -17,7 +17,7 @@ here is the code for Postmaster
 			}
 		}		
 	}
-
+`
 2. Backend Process
 
     src/backend/tcop/postgres.c
