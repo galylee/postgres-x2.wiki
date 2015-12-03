@@ -1,1 +1,360 @@
-test
+
+src/backend/postmaster/postmaster.c
+
+/* Postmaster main entry point*/
+PostmasterMain
+	/*Main idle loop of postmaster*/
+	ServerLoop
+	{
+		for (;;)
+		{
+			if (FD_ISSET(ListenSocket[i], &rmask)) 
+			{
+				/*start backend process*/
+				BackendStartup(port);
+			}
+		}		
+	}
+src/backend/tcop/postgres.c
+
+/* postgres main loop 
+ * all backends, interactive or otherwise start here
+ */
+    PostgresMain
+        for (;;)
+		{	
+			/*
+			* (3) read a command (loop blocks here)
+			*/
+			firstchar = ReadCommand(&input_message);
+			
+			/*
+			 * (6) process the command.  But ignore it if we're skipping till
+			 * Sync.
+			 */
+			switch (firstchar)
+			{
+				case 'Q':			/* simple query */
+				{
+
+					exec_simple_query(query_string, NULL, -1); 
+				}
+				.......
+			}
+		}
+
+exec_simple_query
+{
+	/*
+	 * Start up a transaction command.
+	 */
+	start_xact_command();
+
+	/*
+	 * Do basic parsing of the query or queries 
+	 */
+	parsetree_list = pg_parse_query(query_string);	
+	
+	/*
+	 * OK to analyze, rewrite, and plan this query.
+	 */	
+	querytree_list = pg_analyze_and_rewrite();
+
+	plantree_list = pg_plan_queries(querytree_list, NULL, false);	
+
+	/*
+	 * Create unnamed portal to run the query or queries in.
+	 */
+	portal = CreatePortal("", true, true);	
+	
+	/* 
+	 * Start the portal. 
+	 */
+	PortalStart();
+					
+    /*
+	 * Now we can create the destination receiver object.
+	 */
+	receiver = CreateDestReceiver(dest, portal);
+
+	/*
+	 * Run the portal to completion, and then drop it (and the receiver).
+	 */
+	(void) PortalRun();
+
+	(*receiver->rDestroy) (receiver);
+	
+	PortalDrop(portal, false);
+	
+	/*
+	 * Close down transaction statement, if one is open.
+	 */
+	finish_xact_command();
+	
+}	
+
+PortalStart
+	ExecutorStart(queryDesc, eflags);	
+	{
+		/*
+		 * Initialize the plan state tree
+		 */
+		InitPlan(queryDesc, eflags);
+			
+		if (Gp_role == GP_ROLE_DISPATCH &&
+			queryDesc->plannedstmt->planTree->dispatch == DISPATCH_PARALLEL)
+		{
+			/* Assign gang descriptions to the root slices of the slice forest. */
+			InitRootSlices(queryDesc);
+				
+			/*
+			 * Since we intend to execute the plan, inventory the slice tree,
+			 * allocate gangs, and associate them with slices.
+			 */
+			AssignGangs(queryDesc, gp_singleton_segindex);
+
+			/*			
+			 * if in dispatch mode, time to serialize plan and query
+			 * trees, and fire off cdb_exec command to each of the qexecs
+			 */				
+			cdbdisp_dispatchPlan(queryDesc, needDtxTwoPhase, true, estate->dispatcherState);
+		}
+	}	
+		
+
+/* Function AssignGangs runs on the QD and finishes construction of the
+ * global slice table for a plan by assigning gangs allocated by the
+ * executor factory to the slices of the slice table.
+ *
+ */
+AssignGangs
+	allocateGang
+		createGang
+
+createGang
+	
+	/*
+	* The most threads we could have is segdb_count / gp_connections_per_thread, rounded up.
+	* This is equivalent to 1 + (segdb_count-1) / gp_connections_per_thread.
+	* We allocate enough memory for this many DoConnectParms structures,
+	* even though we may not use them all.
+	*/
+		
+	for (i = 0; i < threadCount; i++)
+	{
+	 
+		DoConnectParms *pParms = &doConnectParmsAr[i];
+
+		pthread_err = gp_pthread_create(&pParms->thread, thread_DoConnect, pParms, "createGang");
+	}
+
+		
+thread_DoConnect	
+	cdbconn_doConnect	
+		PQconnectdbParams
+		PQsetNoticeReceiver
+
+		
+ 
+/*
+ * Compose and dispatch the MPPEXEC commands corresponding to a plan tree
+ * within a complete parallel plan.  (A plan tree will correspond either
+ * to an initPlan or to the main plan.)
+ *
+ */
+cdbdisp_dispatchPlan 
+  cdbdisp_dispatchX
+  {
+	/*
+	 * Now we need to call CDBDispatchCommand once per slice.  Each such
+	 * call dispatches a MPPEXEC command to each of the QEs assigned to
+	 * the slice.
+	 *
+	 * The QE information goes in two places: (1) in the argument to the
+	 * function CDBDispatchCommand, and (2) in the serialized
+	 * command sent to the QEs.
+	 *
+	 * So, for each slice in the tree...
+	 */
+	for (iSlice = 0; iSlice < nSlices; iSlice++)
+	{
+		cdbdisp_dispatchToGang();
+	}
+  }
+  
+
+
+BackendRun
+    PostgresMain
+        for (;;)
+		{	
+			switch (firstchar)
+			{
+				case 'M':           /* MPP dispatched stmt from QD */
+				{
+						exec_mpp_query();		
+				}
+				.......
+			}
+		}  
+
+
+/*
+ * exec_mpp_query
+ *
+ * Called in a qExec process to read and execute a query plan sent by
+ * cdbdisp_dispatchPlan().
+ *
+ * Caller may supply either a Query (representing utility command) or
+ * a PlannedStmt (representing a planned DML command), but not both.
+ */
+exec_mpp_query
+{
+	Assert(Gp_role == GP_ROLE_EXECUTE);
+
+	start_xact_command();
+	
+	/*
+	 * Deserialize the slice table, if there is one, and set up the local slice.
+	 */
+    sliceTable = (SliceTable *) deserializeNode(serializedSliceInfo, serializedSliceInfolen);
+	
+	/*
+     * Deserialize the query execution plan (a PlannedStmt node), if there is one.
+     */    
+    plan = (PlannedStmt *) deserializeNode(serializedPlantree,serializedPlantreelen);
+	
+	/*
+	 * Create unnamed portal to run the query or queries in. If there
+	 * already is one, silently drop it.
+	 */
+		portal = CreatePortal("", true, true);
+	
+	/* 
+	 * Start the portal.  No parameters here.
+	 */
+	PortalStart(portal, paramLI, InvalidSnapshot,
+					seqServerHost, seqServerPort);
+
+    /*
+	 * Now we can create the destination receiver object.
+	 */
+	receiver = CreateDestReceiver(dest, portal);					
+
+	/*
+	 * Run the portal to completion, and then drop it (and the receiver).
+	 */
+	(void) PortalRun();
+		
+	(*receiver->rDestroy) (receiver);
+
+	PortalDrop(portal, false);
+
+	finish_xact_command();
+		
+}
+
+PortalStart
+	ExecutorStart(queryDesc, eflags);	
+	{	
+		if (Gp_role == GP_ROLE_EXECUTE)
+		{
+			for (i=1; i <= queryDesc->plannedstmt->nMotionNodes; i++)
+			{
+				InitMotionLayerNode(estate->motionlayer_context, i);
+			}
+			
+			SetupInterconnect(estate);
+		}		
+		/*
+		 * Initialize the plan state tree
+		 */
+		InitPlan(queryDesc, eflags);
+	}
+
+SetupInterconnect(estate);
+	if (Gp_interconnect_type == INTERCONNECT_TYPE_UDPIFC)
+		SetupUDPIFCInterconnect(estate);
+	else if (Gp_interconnect_type == INTERCONNECT_TYPE_UDP)
+		SetupUDPInterconnect(estate);
+	else if (Gp_interconnect_type == INTERCONNECT_TYPE_TCP)
+		SetupTCPInterconnect(estate);
+		   
+
+SetupTCPInterconnect
+		/* initially kick-off any outgoing connections for mySlice. */
+		sendingChunkTransportState = startOutgoingConnections();
+		
+		
+        for (i = 0; i < n; i++)
+		{
+			index = i;
+
+			conn = &sendingChunkTransportState->conns[index];
+			setupOutgoingConnection(estate->interconnect_context, sendingChunkTransportState, conn);
+		}
+
+setupOutgoingConnection
+	socket(addrs->ai_family, addrs->ai_socktype, addrs->ai_protocol);
+	bind(conn->sockfd, (struct sockaddr *)&saddr, saddr_len) 
+	connect(conn->sockfd, addrs->ai_addr, addrs->ai_addrlen);
+		
+PortalRun
+	PortalRunSelect
+		ExecutorRun
+		   ExecutePlan
+
+ExecutePlan	
+
+	/*
+	 * Make sure slice dependencies are met
+	 */
+	ExecSliceDependencyNode(PlanState *node)
+	
+	/*
+	 * Loop until we've processed the proper number of tuples from the plan.
+	 */
+	for (;;)
+	{
+		ExecProcNode()
+	}
+
+
+ExecMotion
+   execMotionSender(node);
+        doSendTuple
+            SendTuple
+				SendTupleChunkToAMS
+				    transportStates->SendChunk
+						SendChunkUDP
+							sendOnce
+	execMotionUnsortedReceiver
+		RecvTupleFrom
+			processIncomingChunks
+				RecvTupleChunkFrom
+					RecvTupleChunkFromUDP
+						RecvTupleChunk
+
+						
+CreateDestReceiver
+	switch (dest)
+	{
+		case DestRemote:
+		case DestRemoteExecute:
+			return printtup_create_DR(dest, portal);	
+	}
+	
+printtup_create_DR
+	self->pub.receiveSlot = printtup_20;
+	self->pub.rStartup = printtup_startup;
+	self->pub.rShutdown = printtup_shutdown;
+	self->pub.rDestroy = printtup_destroy;	
+	
+printtup_startup
+	pq_puttextmessage('P', portalName);
+	SendRowDescriptionMessage();
+	
+printtup_20
+	pq_beginmessage(&buf, 'D');
+	pq_sendcountedtext(&buf, outputstr, strlen(outputstr), true);
+	pq_endmessage(&buf);
