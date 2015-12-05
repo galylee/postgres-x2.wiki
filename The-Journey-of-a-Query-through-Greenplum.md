@@ -121,8 +121,9 @@ Comparing with Postgres, Greenplum had added three messages, all of them are rel
 
 _**exec_simple_query**_
 ```C
-    |-exec_simple_query()
-     {
+    src/backend/tcop/postgres.c 
+    |--exec_simple_query()
+      {
         /*
          * Start up a transaction command.
          */
@@ -175,8 +176,8 @@ _**exec_simple_query**_
 ### Initianization
 **_PortalStart_**
 ```C
-    |-PortalStart
-    |----ExecutorStart(queryDesc, eflags);	
+    |--PortalStart
+    |--|--ExecutorStart(queryDesc, eflags);	
          {
                /*
                 * Initialize the plan state tree
@@ -192,22 +193,22 @@ _**exec_simple_query**_
                          * Since we intend to execute the plan, inventory the slice tree,
                          * allocate gangs, and associate them with slices.
                          */
-                         |-AssignGangs(queryDesc, gp_singleton_segindex);
-                         |----allocateGang()
-                         |--------createGang()
-                         |------------gp_pthread_create(&pParms->thread, thread_DoConnect)
-                         |----------------thread_DoConnect()	
-                         |--------------------cdbconn_doConnect()	
-                         |------------------------PQconnectdbParams()
-                         |------------------------PQsetNoticeReceiver()
+                         |--AssignGangs(queryDesc, gp_singleton_segindex);
+                         |--|--allocateGang()
+                         |--|--|--createGang()
+                         |--|--|--|--gp_pthread_create(&pParms->thread, thread_DoConnect)
+                         |--|--|--|--|--thread_DoConnect()	
+                         |--|--|--|--|--|--cdbconn_doConnect()	
+                         |--|--|--|--|--|--|--PQconnectdbParams()
+                         |--|--|--|--|--|--|--PQsetNoticeReceiver()
 
                          /*			
                           * if in dispatch mode, time to serialize plan and query
                           * trees, and fire off cdb_exec command to each of the qexecs
                           */				
-                         |-cdbdisp_dispatchPlan();
-                         |----cdbdisp_dispatchX()
-                         |--------cdbdisp_dispatchToGang(); 
+                         |--cdbdisp_dispatchPlan();
+                         |--|--cdbdisp_dispatchX()
+                         |--|--|--cdbdisp_dispatchToGang(); 
                   }
            }	
 ```		
