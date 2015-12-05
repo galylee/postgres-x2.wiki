@@ -10,6 +10,7 @@ Greenplum has one **master** and multiple **segments**, actual data is stored in
 
 
 The main entry of master is in **PostmasterMain()**.
+
 _**Main**_
 ```C
     src/backend/main/main.c 
@@ -61,7 +62,7 @@ _**BackendStartup**_
 
 ### Backend main entry
 
-After the backend process had been forked, it enters a loop in PostgresMain() to accept commands or query from client.  When client sends query to the backend, backend reads the query out by ReadCommand(), and dispatchs it to proper function according to its first char.The meaning of the first char is defined by the frontend/backend protocol. For example 'Q' means the comand is a simple query from the frontend,  it is routed to **exec_simple_query()** for handling. 
+After the **backend process** had been forked, it enters a loop in **PostgresMain()** to accept commands or query from client.  When client sends **query** to the backend, backend reads the query out by **ReadCommand()**, and dispatchs it to proper function according to its **first char**.The meaning of the first char is defined by the **frontend/backend protocol**. For example 'Q' means the comand is a simple query from the frontend,  it is routed to **exec_simple_query()** for handling. 
 
 _**PostgresMain**_
 ```C
