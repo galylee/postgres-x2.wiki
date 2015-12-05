@@ -223,15 +223,47 @@ typedef struct SelectStmt
  } SelectStmt; 
 ```
 
-pg_analyze_and_rewrite
- /*(1) Perform parse analysis.*/
-|--querytree_list = parse_analyze(parsetree, query_string, paramTypes, numParams); 
-|--|--do_parse_analyze(parseTree, pstate);
-|--|--|--query = transformStmt(pstate, parseTree, &extras_before, &extras_after);
-|--|--|--|--result = transformSelectStmt(pstate, n);
+```C
+|--pg_analyze_and_rewrite()
+   {  
+      /*(1) Perform parse analysis.*/
+      |--querytree_list = parse_analyze(parsetree, query_string, paramTypes, numParams); 
+      |--|--do_parse_analyze(parseTree, pstate);
+      |--|--|--query = transformStmt(pstate, parseTree, &extras_before, &extras_after);
+      |--|--|--|--result = transformSelectStmt(pstate, n);
 
-* (2) Rewrite the queries, as necessary
-querytree_list = pg_rewrite_queries(querytree_list);
+      /* (2) Rewrite the queries, as necessary*/
+      |--querytree_list = pg_rewrite_queries(querytree_list);
+      |--|--QueryRewrite()
+      |--|--|-- /*Apply all non-SELECT rules possibly getting 0 or many queries*/
+      |--|--|--querylist = RewriteQuery(parsetree, NIL);
+      |--|--|--|-- fireRules(parsetree,)
+      |--|--|--|-- /* Apply all the RIR rules on each query */ 
+      |--|--|--|-- query = fireRIRrules(query, NIL);
+
+    }
+```
+
+```C
+typedef struct Query 
+{ 
+    NodeTag		type; 
+    CmdType		commandType;	/* select|insert|update|delete|utility */ 
+    QuerySource querySource;	/* where did I come from? */ 
+    bool		canSetTag;		/* do I set the command result tag? */ 
+    Node	   *utilityStmt;	/* non-null if this is DECLARE CURSOR or a 
+    int			resultRelation; /* rtable index of target relation for 
+    IntoClause *intoClause;		/* target for SELECT INTO / CREATE TABLE AS */ 
+    bool		hasAggs;		/* has aggregates in tlist or havingQual */ 
+    bool		hasWindFuncs;	/* has window function(s) in target list */ 
+    bool		hasSubLinks;	/* has subquery SubLink */  
+    List	   *rtable;			/* list of range table entries */ 
+    FromExpr   *jointree;		/* table join tree (FROM and WHERE clauses) */ 
+    List	   *targetList;		/* target list (of TargetEntry) */  
+    List	   *returningList;	/* return-values list (of TargetEntry) */ 
+    .......
+}
+```
 
 ### Initianization
 **_PortalStart_**
