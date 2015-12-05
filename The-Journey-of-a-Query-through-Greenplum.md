@@ -9,21 +9,22 @@ Greenplum has one **master** and multiple **segments**, actual data is stored in
 ## Master main entry
 
 
-**master** accepts connections from **client** and processes the **query ** submitted by user, master parse, plan, dispatches subplans to relative segments
-
+The main entry of master is in **PostmasterMain()**.
 _**Main**_
 ```C
     src/backend/main/main.c 
     |--Main()
     |--|--PostmasterMain()
 ```
+Like Postgres, Greenplum is using process model. The master listen on its port, it forks a new process to process the connection request from client.
 
+ServerLoop() is the main idle loop of master
 _**PostmasterMain**_
 ```C
     src/backend/postmaster/postmaster.c
     /* Postmaster main entry point*/
     |--PostmasterMain()
-    |--|--ServerLoop /*Main idle loop of postmaster*/
+    |--|--ServerLoop() /*Main idle loop of postmaster*/
          {
              for (;;)
              {
