@@ -119,6 +119,8 @@ Comparing with Postgres, Greenplum had added three messages, all of them are rel
 
 ### QD query processing
 
+**exec_simple_query** do most of the query processing work. As you know, the query is in SQL standard format, the backend need to parse, analyze, rewrite, and plan the query, and do the execution according the plan, finally send the result tuples back to the client.
+
 _**exec_simple_query**_
 ```C
     src/backend/tcop/postgres.c 
