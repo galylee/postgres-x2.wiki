@@ -31,9 +31,9 @@ _**PostmasterMain**_
              for (;;)
              {
                   if (FD_ISSET(ListenSocket[i], &rmask))  
-	          {
-         	     /*start backend process*/
-         	     BackendStartup(port);
+                  {
+                     /*start backend process*/
+                     BackendStartup(port);
                    }
               }		
           }
