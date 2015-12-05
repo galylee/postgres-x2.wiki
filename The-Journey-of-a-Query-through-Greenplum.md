@@ -61,10 +61,7 @@ _**BackendStartup**_
 
 ### Backend main entry
 
-After the backend process had been forked, it enters a loop in PostgresMain() to accept commands or query from client.  
-When client sends query to the backend, backend reads the query out by ReadCommand(), and dispatchs it to proper function according to its first char.
-
-The meaning of the first char is defined by the frontend/backend protocol. For example 'Q' means the comand is a simple query from the frontend,  it is routed to **exec_simple_query()** handle the query request. 
+After the backend process had been forked, it enters a loop in PostgresMain() to accept commands or query from client.  When client sends query to the backend, backend reads the query out by ReadCommand(), and dispatchs it to proper function according to its first char.The meaning of the first char is defined by the frontend/backend protocol. For example 'Q' means the comand is a simple query from the frontend,  it is routed to **exec_simple_query()** for handling. 
 
 _**PostgresMain**_
 ```C
@@ -75,42 +72,41 @@ _**PostgresMain**_
     |--PostgresMain()
        {
         for (;;)
-		{	
-			/*
-			* (3) read a command (loop blocks here)
-			*/
-			firstchar = ReadCommand(&input_message);
+        {	
+            /*
+             * (3) read a command (loop blocks here)
+             */
+              firstchar = ReadCommand(&input_message);
 			
-			/*
-			 * (6) process the command.  But ignore it if we're skipping till
-			 * Sync.
-			 */
-			switch (firstchar)
-			{
-				case 'Q':			/* simple query */
-				{
-
-					exec_simple_query(query_string, NULL, -1); 
-				}
-                                case 'M':    /* MPP dispatched stmt from QD */
-                                case 'T':    /* MPP dispatched dtx protocol command from QD */
-                                case 'P':    /* parse */
-                                case 'W':    /* GPDB QE-backend startup info (motion listener, version). */
-                                case 'B':    /* bind */
-                                case 'E':    /* execute */
-                                case 'F':    /* fastpath function call */
-                                case 'C':    /* close */
-                                case 'D':    /* describe */
-                                case 'H':    /* flush */
-                                case 'S':    /* sync */
-                                case 'X':
-                                case EOF:
-                                case 'd':    /* copy data */
-                                case 'c':    /* copy done */
-                                case 'f':    /* copy fail */
-			}
-		}
-        }
+            /*
+             * (6) process the command.  But ignore it if we're skipping till
+             * Sync.
+             */
+              switch (firstchar)
+             {
+                case 'Q':   /* simple query */
+                {
+                   exec_simple_query(query_string, NULL, -1); 
+                }
+                case 'M':    /* MPP dispatched stmt from QD */
+                case 'T':    /* MPP dispatched dtx protocol command from QD */
+                case 'P':    /* parse */
+                case 'W':    /* GPDB QE-backend startup info (motion listener, version). */
+                case 'B':    /* bind */
+                case 'E':    /* execute */
+                case 'F':    /* fastpath function call */
+                case 'C':    /* close */
+                case 'D':    /* describe */
+                case 'H':    /* flush */
+                case 'S':    /* sync */
+                case 'X':
+                case EOF:
+                case 'd':    /* copy data */
+                case 'c':    /* copy done */
+                case 'f':    /* copy fail */
+             }
+         }
+      }
 ```
 
 
