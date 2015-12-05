@@ -16,7 +16,7 @@ _**Main**_
     |--Main()
     |--|--PostmasterMain()
 ```
-Like Postgres, Greenplum is using process model. The master listen on its port, it forks a new process to process the connection request from client.
+Like Postgres, Greenplum is using process model. The master listens on its port, it forks a new process to handle the connection request from client.
 
 ServerLoop() is the main idle loop of master.
 
@@ -59,7 +59,13 @@ _**BackendStartup**_
 
 ## QD：Backend Process
 
-### Backend Main 
+### Backend main entry
+
+After the backend process had been forked, it enters a loop in PostgresMain() to accept commands or query from client.  
+When client sends query to the backend, backend reads the query out by ReadCommand(), and dispatchs it to proper function according to its first char.
+
+The meaning of the first char is defined by the frontend/backend protocol. For example 'Q' means the comand is a simple query from the frontend,  it is routed to **exec_simple_query()** handle the query request. 
+
 _**PostgresMain**_
 ```C
     src/backend/tcop/postgres.c
@@ -86,7 +92,7 @@ _**PostgresMain**_
 
 					exec_simple_query(query_string, NULL, -1); 
 				}
-				case 'M':    /* MPP dispatched stmt from QD */
+                                case 'M':    /* MPP dispatched stmt from QD */
                                 case 'T':    /* MPP dispatched dtx protocol command from QD */
                                 case 'P':    /* parse */
                                 case 'W':    /* GPDB QE-backend startup info (motion listener, version). */
