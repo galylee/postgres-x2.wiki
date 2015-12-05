@@ -109,6 +109,12 @@ _**PostgresMain**_
          }
       }
 ```
+Comparing with Postgres, Greenplum had added three messages, all of them are relative to master/segment communication.
+```C
+                case 'M':    /* MPP dispatched stmt from QD */
+                case 'T':    /* MPP dispatched dtx protocol command from QD */
+                case 'W':    /* GPDB QE-backend startup info (motion listener, version). */
+```
 
 
 ### QD query processing
