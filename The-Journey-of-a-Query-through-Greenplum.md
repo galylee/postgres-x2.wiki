@@ -174,6 +174,54 @@ _**exec_simple_query**_
       	
       }	
 ```
+Given a query in string form, do lexical and grammatical analysis, and return a parse tree.
+
+_**pg_parse_query**_
+
+
+```C
+         src/backend/parser/gram.y 
+         simple_select: 
+                        SELECT opt_distinct target_list 
+                        into_clause from_clause where_clause 
+                        group_clause having_clause window_clause 
+                        { 
+                                        SelectStmt *n = makeNode(SelectStmt); 
+                                        n->distinctClause = $2; 
+                                        n->targetList = $3; 
+                                        n->intoClause = $4; 
+                                        n->fromClause = $5; 
+                                        n->whereClause = $6; 
+                                        n->groupClause = $7; 
+                                        n->havingClause = $8; 
+                                        n->windowClause = $9; 
+                                        $$ = (Node *)n; 
+                         } 
+```
+_**SelectStmt**_
+```C
+src/include/nodes/ parsenodes.h
+typedef struct SelectStmt 
+{ 
+ 	List	   *distinctClause;  
+ 	IntoClause *intoClause;		/* target for SELECT INTO / CREATE TABLE AS */ 
+ 	List	   *targetList;		/* the target list (of ResTarget) */ 
+ 	List	   *fromClause;		/* the FROM clause */ 
+ 	Node	   *whereClause;	/* WHERE qualification */ 
+ 	List	   *groupClause;	/* GROUP BY clauses */ 
+ 	Node	   *havingClause;	/* HAVING conditional-expression */ 
+ 	List	   *windowClause;	/* window specification clauses */ 
+ 	List       *scatterClause;	/* GPDB: TableValueExpr data distribution */ 
+ 	WithClause *withClause; 	/* with clause */ 
+ 
+        ........
+ 
+	/* This field used by: SELECT INTO, CTAS */ 
+ 	List       *distributedBy;  /* GPDB: columns to distribute the data on. */ 
+ 
+ 
+ } SelectStmt; 
+```
 
 ### Initianization
 **_PortalStart_**
