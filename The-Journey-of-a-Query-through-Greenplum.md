@@ -18,7 +18,8 @@ _**Main**_
 ```
 Like Postgres, Greenplum is using process model. The master listen on its port, it forks a new process to process the connection request from client.
 
-ServerLoop() is the main idle loop of master
+ServerLoop() is the main idle loop of master.
+
 _**PostmasterMain**_
 ```C
     src/backend/postmaster/postmaster.c
@@ -36,6 +37,8 @@ _**PostmasterMain**_
               }		
           }
 ```
+
+When a connection comes, master fork a process in BackendStartup(), and do the client authentication. The new process is usally called as **backend**. Each new connection corresponds to a **backend**.
 
 _**BackendStartup**_
 ```C
