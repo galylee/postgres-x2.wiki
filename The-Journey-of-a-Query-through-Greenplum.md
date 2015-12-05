@@ -10,16 +10,16 @@ here is the code for Postmaster
 _**Main**_
 ```C
     src/backend/main/main.c 
-    |-Main()
-    |----PostmasterMain()
+    |--Main()
+    |--|--PostmasterMain()
 ```
 
 _**PostmasterMain**_
 ```C
     src/backend/postmaster/postmaster.c
     /* Postmaster main entry point*/
-    |-PostmasterMain()
-    |----ServerLoop /*Main idle loop of postmaster*/
+    |--PostmasterMain()
+    |--|--ServerLoop /*Main idle loop of postmaster*/
          {
              for (;;)
              {
@@ -35,7 +35,7 @@ _**PostmasterMain**_
 _**BackendStartup**_
 ```C
    src/backend/postmaster/postmaster.c
-   |-BackendStartup()
+   |--BackendStartup()
      {
          pid = fork_process();
          if (pid == 0)
@@ -43,8 +43,8 @@ _**BackendStartup**_
             /* Perform additional initialization and client authentication */
             BackendInitialize(port);
             /* And run the backend */
-            |-BackendRun(port);
-            |----PostgresMain();
+            |--BackendRun(port);
+            |--|--PostgresMain();
          }
      }
 ```
@@ -58,8 +58,8 @@ _**PostgresMain**_
     /* postgres main loop 
      * all backends, interactive or otherwise start here
      */
-    |-PostgresMain()
-      {
+    |--PostgresMain()
+       {
         for (;;)
 		{	
 			/*
@@ -78,7 +78,22 @@ _**PostgresMain**_
 
 					exec_simple_query(query_string, NULL, -1); 
 				}
-				.......
+				case 'M':    /* MPP dispatched stmt from QD */
+                                case 'T':    /* MPP dispatched dtx protocol command from QD */
+                                case 'P':    /* parse */
+                                case 'W':    /* GPDB QE-backend startup info (motion listener, version). */
+                                case 'B':    /* bind */
+                                case 'E':    /* execute */
+                                case 'F':    /* fastpath function call */
+                                case 'C':    /* close */
+                                case 'D':    /* describe */
+                                case 'H':    /* flush */
+                                case 'S':    /* sync */
+                                case 'X':
+                                case EOF:
+                                case 'd':    /* copy data */
+                                case 'c':    /* copy done */
+                                case 'f':    /* copy fail */
 			}
 		}
         }
@@ -104,7 +119,7 @@ _**exec_simple_query**_
          /*
           * OK to analyze, rewrite, and plan this query.
           */	
-         querytree_list = pg_analyze_and_rewrite();
+         querytree_list = pg_analyze_and_rewrite(parsetree, query_string,NULL, 0);
 
          plantree_list = pg_plan_queries(querytree_list, NULL, false);	
 
