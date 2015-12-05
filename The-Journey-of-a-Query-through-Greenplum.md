@@ -223,6 +223,16 @@ typedef struct SelectStmt
  } SelectStmt; 
 ```
 
+pg_analyze_and_rewrite
+ /*(1) Perform parse analysis.*/
+|--querytree_list = parse_analyze(parsetree, query_string, paramTypes, numParams); 
+|--|--do_parse_analyze(parseTree, pstate);
+|--|--|--query = transformStmt(pstate, parseTree, &extras_before, &extras_after);
+|--|--|--|--result = transformSelectStmt(pstate, n);
+
+* (2) Rewrite the queries, as necessary
+querytree_list = pg_rewrite_queries(querytree_list);
+
 ### Initianization
 **_PortalStart_**
 ```C
