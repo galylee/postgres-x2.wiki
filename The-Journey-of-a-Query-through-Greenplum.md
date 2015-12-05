@@ -1,11 +1,15 @@
 This is a document try to explain the source code internal of greenplum
 
-1.  Master
 
 ***
 
-## Main
-here is the code for Postmaster
+Greenplum has one **master** and multiple **segments**, actual data is stored in segments, and master accept requests from client and dispatches sub plans to segments, segments get the data from disk and send back to master. Finally master assemble the result and return to client.   
+
+
+## Master main entry
+
+
+**master** accepts connections from **client** and processes the **query ** submitted by user, master parse, plan, dispatches subplans to relative segments
 
 _**Main**_
 ```C
