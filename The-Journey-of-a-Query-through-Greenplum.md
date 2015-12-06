@@ -178,6 +178,24 @@ Given a query in string form, do lexical and grammatical analysis, and return a 
 
 _**pg_parse_query**_
 
+```C
+   gpdb/src/backend/parser/scan.l
+   ....
+   space		[ \t\n\r\f]
+   horiz_space		[ \t\f]
+   newline		[\n\r]
+   non_newline		[^\n\r]
+
+   comment		("--"{non_newline}*)
+
+   whitespace		({space}+|{comment})
+
+   digit		[0-9]
+   ident_start		[A-Za-z\200-\377_]
+   ident_cont		[A-Za-z\200-\377_0-9\$]
+   ....
+```
+
 
 ```C
          src/backend/parser/gram.y 
@@ -276,6 +294,57 @@ typedef struct Query
     List	   *returningList;	/* return-values list (of TargetEntry) */ 
     .......
 }
+```
+
+The primary entry point is planner().
+
+
+```C
+  |--planner()
+  |--|--standard_planner()
+  |--|--|--subquery_planner()
+  |--|--|--|--grouping_planner()
+  |--|--|--|--|--query_planner()
+  |--|--|--|--|--|--make_one_rel()
+  |--|--|--|--|--|--|--set_base_rel_pathlist()
+                       find seqscan and all index paths for each base relation
+                       |--seqpath = create_seqscan_path(root, rel);
+                       |--|--*pathnode = makeNode(Path);
+                       |--|--cost_seqscan(pathnode, root, rel);
+                       /* Consider index and bitmap scans */
+                       create_index_paths()
+                      /* Consider TID scans */
+                       create_tidscan_paths(root, rel, &tidpathlist);
+                      /* Now find the cheapest of the paths for this rel */
+	               set_cheapest(root, rel);
+  |--|--|--|--|--|--|--make_rel_from_joinlist()
+                       Generate access paths for the entire join tree.
+                    |--|--make_rel_from_joinlist
+                    |--|--|--make_one_rel_by_joins
+                          /*
+                           * We employ a simple "dynamic programming" algorithm: we first find all
+                           * ways to build joins of two jointree items, then all ways to build joins
+                           * of three items (from two-item joins and single items), then four-item
+                           * joins, and so on until we have considered all ways to join all the
+                           * items into one rel.
+                           */
+                           for (lev = 2; lev <= levels_needed; lev++)
+                           {
+                              |--make_rels_by_joins
+                                 {
+                                     /* First, consider left-sided and right-sided plans */
+                                     |--make_join_rel
+                                     |--|--build_join_rel
+                                     /* Now, consider "bushy plans" */
+                                  }
+                           }
+         -->|--grouping_planner()        
+            |--|--do grouping(GROUP)
+            |--|--do aggregates
+            |--|--make sort(ORDER BY)
+            |--|--make unique(DISTINCT)
+            |--|--make limit(LIMIT/OFFSET
+  |--|--|--cdbparallelize
 ```
 
 ### Initianization
