@@ -335,6 +335,13 @@ The primary entry point is planner().
                                      /* First, consider left-sided and right-sided plans */
                                      |--make_join_rel
                                      |--|--build_join_rel
+                                     |--|--add_paths_to_joinrel
+                                     |--|--|--create_mergejoin_path
+                                               join_locus = cdbpath_motion_for_join
+                                                     cdbpath_create_motion_path
+                                                          cdbpath_cost_motion(root, pathnode);
+                                               pathnode = makeNode(MergePath);
+                                               cost_mergejoin(pathnode, root);
                                      /* Now, consider "bushy plans" */
                                   }
                            }
