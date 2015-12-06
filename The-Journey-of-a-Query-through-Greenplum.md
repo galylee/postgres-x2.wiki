@@ -243,7 +243,20 @@ typedef struct SelectStmt
 
     }
 ```
-
+```C
+   src/backend/parser/analyze.c
+   |--transformStmt
+   |--|--transformFromClause(pstate, stmt->fromClause);
+   |--|--|--transformFromClauseItem(pstate,
+   |--|--|--|--transformTableEntry(pstate, rangeVar);
+   |--|--|--|--|--addRangeTableEntry(pstate, r, r->alias
+                  {
+                     RangeTblEntry *rte = makeNode(RangeTblEntry);
+                     char	   *refname = RelationGetRelationName(rel);
+                     rte->relid = RelationGetRelid(rel);
+                     ......
+                   }
+```
 ```C
 typedef struct Query 
 { 
