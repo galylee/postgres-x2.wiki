@@ -176,7 +176,7 @@ _**exec_simple_query**_
 ```
 Given a query in string form, do lexical and grammatical analysis, and return a parse tree.
 
-_**pg_parse_query**_
+#### Query Parsing
 
 ```C
    gpdb/src/backend/parser/scan.l
@@ -296,6 +296,7 @@ typedef struct Query
 }
 ```
 
+#### Planning
 ```
 For example:
 
@@ -341,12 +342,13 @@ The primary entry point is planner().
      make_limit()
   } 
 ```
-   
+
+```C
       |--set_base_rel_pathlist()
          {
-	    for (rti = 1; rti < root->simple_rel_array_size; rti++)
-	    {
-		|--set_rel_pathlist(root, rel, rti);
+            for (rti = 1; rti < root->simple_rel_array_size; rti++)
+            {
+                |--set_rel_pathlist(root, rel, rti);
                 |--|--set_plain_rel_pathlist(root, rel, rte);
                       /* Consider sequential scan. */
                       seqpath = create_seqscan_path(root, rel);
@@ -356,33 +358,33 @@ The primary entry point is planner().
                        create_tidscan_paths(root, rel, &tidpathlist);
                       /* Now find the cheapest of the paths for this rel */
 	               set_cheapest(root, rel);
-
-	    }
-
-
+ 
+             }
+```
+```C
 Path *
 create_seqscan_path(PlannerInfo *root, RelOptInfo *rel)
 {
-	Path	   *pathnode = makeNode(Path);
+        Path	   *pathnode = makeNode(Path);
 
-	pathnode->pathtype = T_SeqScan;
-	pathnode->parent = rel;
-	pathnode->pathkeys = NIL;	/* seqscan has unordered result */
+        pathnode->pathtype = T_SeqScan;
+        pathnode->parent = rel;
+        pathnode->pathkeys = NIL;	/* seqscan has unordered result */
 
         pathnode->locus = cdbpathlocus_from_baserel(root, rel);
-        pathnode->motionHazard = false;
-	pathnode->rescannable = true;
+        pathnode->motionHazard = false;        
+        pathnode->rescannable = true;
 
-	cost_seqscan(pathnode, root, rel);
+        cost_seqscan(pathnode, root, rel);
 
-	return pathnode;
+        return pathnode;
 }
-
+```
 
    
-
+```C
         |--make_rel_from_joinlist()
-                       Generate access paths for the entire join tree.
+                     Generate access paths for the entire join tree.
                     |--|--make_rel_from_joinlist
                     |--|--|--make_one_rel_by_joins
                           /*
@@ -398,17 +400,36 @@ create_seqscan_path(PlannerInfo *root, RelOptInfo *rel)
                                  {
                                      /* First, consider left-sided and right-sided plans */
                                      |--make_join_rel
-                                     |--|--build_join_rel
                                      |--|--add_paths_to_joinrel
-                                     |--|--|--create_mergejoin_path
-                                               join_locus = cdbpath_motion_for_join
-                                                     cdbpath_create_motion_path
-                                                          cdbpath_cost_motion(root, pathnode);
-                                               pathnode = makeNode(MergePath);
-                                               cost_mergejoin(pathnode, root);
+                                           {
+                                             /*
+	                                      * 1. Consider mergejoin paths where both relations 
+	                                      *  must be explicitly sorted.
+	                                      */
+	                                      |--sort_inner_and_outer();
+                                              |--|--create_mergejoin_path()
+
+                                              match_unsorted_outer();
+                                              match_unsorted_inner();
+                                              hash_inner_and_outer();
+                                           }
                                      /* Now, consider "bushy plans" */
                                   }
                            }
+```
+
+```C
+    |--create_mergejoin_path
+       {
+           |--cdbpath_motion_for_join()
+             {
+                 cdbpath_create_motion_path()
+                 cdbpath_cost_motion(root, pathnode);
+                 pathnode = makeNode(MergePath);
+                 cost_mergejoin(pathnode, root);
+              }
+
+```
 ```C
   |--planner()
   |--|--standard_planner()
@@ -464,7 +485,7 @@ create_seqscan_path(PlannerInfo *root, RelOptInfo *rel)
   |--|--|--cdbparallelize
 ```
 
-### Initianization
+#### Execution
 **_PortalStart_**
 ```C
     |--PortalStart
