@@ -174,20 +174,26 @@ _**exec_simple_query**_
       	
       }	
 ```
-Given a query in string form, do lexical and grammatical analysis, and return a parse tree.
+
 
 #### Query Parsing
+Given a query in string form, do lexical and grammatical analysis, and return a parse tree.
+
+Postgres uses Flex/Bison as program interptreter to parse SQL query or command.
+
+The task of discovering the source structure again is decomposed into subtasks: 
+1. Split the source file into tokens (Flex). 
+2. Find the hierarchical structure of the program (Bison).
+
+
+_**Lex**_
+flex is a tool for generating scanners: programs which recognized lexical patterns in text. flex reads the given input files, or its standard input if no file names are given, for a description of a scanner to generate.
+
+For example, in the following code, 'digit' is defined as the regular expression [0-9], token like 8989 is reconigzed as digit.
 
 ```C
    gpdb/src/backend/parser/scan.l
    ....
-   space		[ \t\n\r\f]
-   horiz_space		[ \t\f]
-   newline		[\n\r]
-   non_newline		[^\n\r]
-
-   comment		("--"{non_newline}*)
-
    whitespace		({space}+|{comment})
 
    digit		[0-9]
@@ -196,7 +202,7 @@ Given a query in string form, do lexical and grammatical analysis, and return a 
    ....
 ```
 
-
+_**YACC**_
 ```C
          src/backend/parser/gram.y 
          simple_select: 
