@@ -262,6 +262,7 @@ typedef struct SelectStmt
 ```
 
 _**Analyze and Rewrite**_
+
 After the query is parsed, it needs to transform into database internal object ID, for example given a table name, it need to refer to system meta data to get the table id. **parse_analyze** performs parse analysis.
 
 Also rewrite the queries as necessary, in the rewrite, it fires the rules.
