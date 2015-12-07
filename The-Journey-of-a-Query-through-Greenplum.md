@@ -374,6 +374,10 @@ The primary entry point is planner().
   } 
 ```
 
+**Relation Access Paths**
+
+set_base_rel_pathlist() finds seqscan and all index paths for each base relation. It considers sequential scan, index and bitmap scans, TID scan for a base relation.
+
 ```C
       |--set_base_rel_pathlist()
          {
@@ -396,6 +400,11 @@ The primary entry point is planner().
                        }
              }
 ```
+
+**seqscan_path**
+
+It makes a T_SeqScan type node, and also it caculates the cost for the sequential scan in `cost_seqscan(pathnode, root, rel)` . 
+
 ```C
 Path *
 create_seqscan_path(PlannerInfo *root, RelOptInfo *rel)
@@ -403,20 +412,19 @@ create_seqscan_path(PlannerInfo *root, RelOptInfo *rel)
         Path	   *pathnode = makeNode(Path);
 
         pathnode->pathtype = T_SeqScan;
-        pathnode->parent = rel;
-        pathnode->pathkeys = NIL;	/* seqscan has unordered result */
-
+ 
         pathnode->locus = cdbpathlocus_from_baserel(root, rel);
-        pathnode->motionHazard = false;        
-        pathnode->rescannable = true;
-
+ 
         cost_seqscan(pathnode, root, rel);
 
         return pathnode;
 }
 ```
 
-   
+** find an optimal way to join all relations into one relation **
+
+We employ a simple "dynamic programming" algorithm: we first find all ways to build joins of two jointree items, then all ways to build joins of three items (from two-item joins and single items), then four-item joins, and so on until we have considered all ways to join all the items into one rel.
+
 ```C
         |--make_rel_from_joinlist()
            Generate access paths for the entire join tree.
@@ -455,6 +463,10 @@ create_seqscan_path(PlannerInfo *root, RelOptInfo *rel)
                  }
 ```
 
+**create_mergejoin_path**
+
+In merge join, it adds motion nodes above subpaths and decide where to join.
+
 ```C
     |--create_mergejoin_path()
        {
@@ -472,60 +484,6 @@ create_seqscan_path(PlannerInfo *root, RelOptInfo *rel)
               }
          }
 
-```
-```C
-  |--planner()
-  |--|--standard_planner()
-  |--|--|--subquery_planner()
-  |--|--|--|--grouping_planner()
-  |--|--|--|--|--query_planner()
-  |--|--|--|--|--|--make_one_rel()
-  |--|--|--|--|--|--|--set_base_rel_pathlist()
-                       find seqscan and all index paths for each base relation
-                       |--seqpath = create_seqscan_path(root, rel);
-                       |--|--*pathnode = makeNode(Path);
-                       |--|--cost_seqscan(pathnode, root, rel);
-                       /* Consider index and bitmap scans */
-                       create_index_paths()
-                      /* Consider TID scans */
-                       create_tidscan_paths(root, rel, &tidpathlist);
-                      /* Now find the cheapest of the paths for this rel */
-	               set_cheapest(root, rel);
-  |--|--|--|--|--|--|--make_rel_from_joinlist()
-                       Generate access paths for the entire join tree.
-                    |--|--make_rel_from_joinlist
-                    |--|--|--make_one_rel_by_joins
-                          /*
-                           * We employ a simple "dynamic programming" algorithm: we first find all
-                           * ways to build joins of two jointree items, then all ways to build joins
-                           * of three items (from two-item joins and single items), then four-item
-                           * joins, and so on until we have considered all ways to join all the
-                           * items into one rel.
-                           */
-                           for (lev = 2; lev <= levels_needed; lev++)
-                           {
-                              |--make_rels_by_joins
-                                 {
-                                     /* First, consider left-sided and right-sided plans */
-                                     |--make_join_rel
-                                     |--|--build_join_rel
-                                     |--|--add_paths_to_joinrel
-                                     |--|--|--create_mergejoin_path
-                                               join_locus = cdbpath_motion_for_join
-                                                     cdbpath_create_motion_path
-                                                          cdbpath_cost_motion(root, pathnode);
-                                               pathnode = makeNode(MergePath);
-                                               cost_mergejoin(pathnode, root);
-                                     /* Now, consider "bushy plans" */
-                                  }
-                           }
-         -->|--grouping_planner()        
-            |--|--do grouping(GROUP)
-            |--|--do aggregates
-            |--|--make sort(ORDER BY)
-            |--|--make unique(DISTINCT)
-            |--|--make limit(LIMIT/OFFSET
-  |--|--|--cdbparallelize
 ```
 
 #### Execution
