@@ -297,8 +297,102 @@ typedef struct Query
 ```
 
 The primary entry point is planner().
+```C
+|--grouping_planner
+  {
+     /* Generate the best unsorted and presorted paths for this Query */
+     |--query_planner()
+     |--|--make_one_rel 
+          /*Finds all possible access paths for executing a query*/ 
+          { 
+              /* find seqscan and all index paths for each base relation */
+              set_base_rel_pathlist() 
+
+             /* Generate access paths for the entire join tree.*/
+              make_rel_from_joinlist()
+           }
+  
+     /* reate a plan according to query_planner's * results.*/
+     result_plan = create_plan(root, best_path);
+  
+     /* Insert AGG or GROUP node if needed */
+     make_agg()
+  
+     /*If there is a DISTINCT clause, add the UNIQUE node.*/
+     make_unique()
+  
+     /*Finally, if there is a LIMIT/OFFSET clause, add the LIMIT node.*/
+     make_limit()
+  } 
+```
+   
+      |--set_base_rel_pathlist()
+         {
+	    for (rti = 1; rti < root->simple_rel_array_size; rti++)
+	    {
+		|--set_rel_pathlist(root, rel, rti);
+                |--|--set_plain_rel_pathlist(root, rel, rte);
+                      /* Consider sequential scan. */
+                      seqpath = create_seqscan_path(root, rel);
+                      /* Consider index and bitmap scans */
+                      create_index_paths(root, rel, );
+                      /* Consider TID scans */
+                       create_tidscan_paths(root, rel, &tidpathlist);
+                      /* Now find the cheapest of the paths for this rel */
+	               set_cheapest(root, rel);
+
+	    }
 
 
+Path *
+create_seqscan_path(PlannerInfo *root, RelOptInfo *rel)
+{
+	Path	   *pathnode = makeNode(Path);
+
+	pathnode->pathtype = T_SeqScan;
+	pathnode->parent = rel;
+	pathnode->pathkeys = NIL;	/* seqscan has unordered result */
+
+        pathnode->locus = cdbpathlocus_from_baserel(root, rel);
+        pathnode->motionHazard = false;
+	pathnode->rescannable = true;
+
+	cost_seqscan(pathnode, root, rel);
+
+	return pathnode;
+}
+
+
+   
+
+        |--make_rel_from_joinlist()
+                       Generate access paths for the entire join tree.
+                    |--|--make_rel_from_joinlist
+                    |--|--|--make_one_rel_by_joins
+                          /*
+                           * We employ a simple "dynamic programming" algorithm: we first find all
+                           * ways to build joins of two jointree items, then all ways to build joins
+                           * of three items (from two-item joins and single items), then four-item
+                           * joins, and so on until we have considered all ways to join all the
+                           * items into one rel.
+                           */
+                           for (lev = 2; lev <= levels_needed; lev++)
+                           {
+                              |--make_rels_by_joins
+                                 {
+                                     /* First, consider left-sided and right-sided plans */
+                                     |--make_join_rel
+                                     |--|--build_join_rel
+                                     |--|--add_paths_to_joinrel
+                                     |--|--|--create_mergejoin_path
+                                               join_locus = cdbpath_motion_for_join
+                                                     cdbpath_create_motion_path
+                                                          cdbpath_cost_motion(root, pathnode);
+                                               pathnode = makeNode(MergePath);
+                                               cost_mergejoin(pathnode, root);
+                                     /* Now, consider "bushy plans" */
+                                  }
+                           }
 ```C
   |--planner()
   |--|--standard_planner()
