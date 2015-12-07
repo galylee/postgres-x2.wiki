@@ -304,8 +304,10 @@ In the transformStmt(), `rte->relid = RelationGetRelid(rel);`, the relation id o
                      ......
                    }
 ```
-**Query struct **
+**Query struct**
+
 Query strcture hold the result of transformed parsing tree.
+
 ```C
 typedef struct Query 
 { 
