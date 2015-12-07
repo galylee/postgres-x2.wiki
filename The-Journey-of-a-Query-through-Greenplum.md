@@ -216,6 +216,7 @@ Given a query in string form, do lexical and grammatical analysis, and return a 
                                         $$ = (Node *)n; 
                          } 
 ```
+
 _**SelectStmt**_
 ```C
 src/include/nodes/ parsenodes.h
@@ -350,15 +351,19 @@ The primary entry point is planner().
             {
                 |--set_rel_pathlist(root, rel, rti);
                 |--|--set_plain_rel_pathlist(root, rel, rte);
-                      /* Consider sequential scan. */
-                      seqpath = create_seqscan_path(root, rel);
-                      /* Consider index and bitmap scans */
-                      create_index_paths(root, rel, );
-                      /* Consider TID scans */
-                       create_tidscan_paths(root, rel, &tidpathlist);
-                      /* Now find the cheapest of the paths for this rel */
-	               set_cheapest(root, rel);
- 
+                      {
+                         /* Consider sequential scan. */
+                         seqpath = create_seqscan_path(root, rel);
+
+                         /* Consider index and bitmap scans */
+                         create_index_paths(root, rel, );
+
+                         /* Consider TID scans */
+                         create_tidscan_paths(root, rel, &tidpathlist);
+
+                         /* Now find the cheapest of the paths for this rel */
+	                 set_cheapest(root, rel);
+                       }
              }
 ```
 ```C
@@ -384,50 +389,58 @@ create_seqscan_path(PlannerInfo *root, RelOptInfo *rel)
    
 ```C
         |--make_rel_from_joinlist()
-                     Generate access paths for the entire join tree.
-                    |--|--make_rel_from_joinlist
-                    |--|--|--make_one_rel_by_joins
-                          /*
-                           * We employ a simple "dynamic programming" algorithm: we first find all
-                           * ways to build joins of two jointree items, then all ways to build joins
-                           * of three items (from two-item joins and single items), then four-item
-                           * joins, and so on until we have considered all ways to join all the
-                           * items into one rel.
-                           */
-                           for (lev = 2; lev <= levels_needed; lev++)
-                           {
-                              |--make_rels_by_joins
-                                 {
-                                     /* First, consider left-sided and right-sided plans */
-                                     |--make_join_rel
-                                     |--|--add_paths_to_joinrel
-                                           {
-                                             /*
-	                                      * 1. Consider mergejoin paths where both relations 
-	                                      *  must be explicitly sorted.
-	                                      */
-	                                      |--sort_inner_and_outer();
-                                              |--|--create_mergejoin_path()
+           Generate access paths for the entire join tree.
+        |--|--make_rel_from_joinlist
+        |--|--|--make_one_rel_by_joins
+                 {
+                    /*
+                     * We employ a simple "dynamic programming" algorithm: we first find all
+                     * ways to build joins of two jointree items, then all ways to build joins
+                     * of three items (from two-item joins and single items), then four-item
+                     * joins, and so on until we have considered all ways to join all the
+                     * items into one rel.
+                     */
+                     for (lev = 2; lev <= levels_needed; lev++)
+                     {
+                        |--make_rels_by_joins
+                        {
+                            /* First, consider left-sided and right-sided plans */
+                            |--make_join_rel
+                            |--|--add_paths_to_joinrel
+                                  {
+                                      /*
+	                               * 1. Consider mergejoin paths where both relations 
+	                               *  must be explicitly sorted.
+	                               */
+	                               |--sort_inner_and_outer();
+                                       |--|--create_mergejoin_path()
 
-                                              match_unsorted_outer();
-                                              match_unsorted_inner();
-                                              hash_inner_and_outer();
-                                           }
-                                     /* Now, consider "bushy plans" */
-                                  }
-                           }
+                                       match_unsorted_outer();
+                                       match_unsorted_inner();
+                                       hash_inner_and_outer();
+                                   }
+                                     
+                           /* Now, consider "bushy plans" */
+                       }
+                 }
 ```
 
 ```C
-    |--create_mergejoin_path
+    |--create_mergejoin_path()
        {
            |--cdbpath_motion_for_join()
              {
-                 cdbpath_create_motion_path()
-                 cdbpath_cost_motion(root, pathnode);
+                /*
+                 * Add motion nodes above subpaths and decide where to join.
+                 */
+                 |--cdbpath_create_motion_path()
+                 |--|--cdbpath_cost_motion(root, pathnode);
+                 
                  pathnode = makeNode(MergePath);
+                 
                  cost_mergejoin(pathnode, root);
               }
+         }
 
 ```
 ```C
