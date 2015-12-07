@@ -177,8 +177,9 @@ _**exec_simple_query**_
 
 
 #### Query Parsing
-
-Given a query in string form, do lexical and grammatical analysis, and return a parse tree.
+The query parsing is done by 
+ `parsetree_list = pg_parse_query(query_string);`
+Given a query in string form, it do lexical and grammatical analysis, and return a parse tree.
 
 Postgres uses Flex/Bison as program interptreter to parse SQL query or command.
 
@@ -213,7 +214,7 @@ For example, a simple select has three parameters as following
     FROM user                /* from_clause */
     Where username= 'JOHN' ' /* where_clause */
 ```
-A simple select statment is define in the following code.
+A simple select statment is define in the following code. The Bison reconigzes the above statment and its parameters, and create a **SelectStmt** data structure, then fills the parameters in it.
 ```C
     src/backend/parser/gram.y 
     simple_select: 
@@ -233,6 +234,7 @@ A simple select statment is define in the following code.
                  $$ = (Node *)n; 
             } 
 ```
+The structure to hold the parse result is **SelectStmt**, all of the options in SELECT statment are defined. 
 
 _**SelectStmt**_
 ```C
@@ -259,6 +261,11 @@ typedef struct SelectStmt
  } SelectStmt; 
 ```
 
+_**Analyze and Rewrite**_
+After the query is parsed, it needs to transform into database internal object ID, for example given a table name, it need to refer to system meta data to get the table id. **parse_analyze** performs parse analysis.
+
+Also rewrite the queries as necessary, in the rewrite, it fires the rules.
+
 ```C
 |--pg_analyze_and_rewrite()
    {  
@@ -279,6 +286,9 @@ typedef struct SelectStmt
 
     }
 ```
+
+**transformStmt**
+In the transformStmt(), `rte->relid = RelationGetRelid(rel);`, the relation id of source table is retrieved. 
 ```C
    src/backend/parser/analyze.c
    |--transformStmt
@@ -293,6 +303,8 @@ typedef struct SelectStmt
                      ......
                    }
 ```
+**Query struct **
+Query strcture hold the result of transformed parsing tree.
 ```C
 typedef struct Query 
 { 
