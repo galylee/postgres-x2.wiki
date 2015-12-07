@@ -1,0 +1,194 @@
+### Query Processing
+_**exec_mpp_query**_
+```C
+/*
+ * exec_mpp_query
+ *
+ * Called in a qExec process to read and execute a query plan sent by
+ * cdbdisp_dispatchPlan().
+ *
+ * Caller may supply either a Query (representing utility command) or
+ * a PlannedStmt (representing a planned DML command), but not both.
+ */
+exec_mpp_query
+{
+	Assert(Gp_role == GP_ROLE_EXECUTE);
+
+	start_xact_command();
+	
+	/*
+	 * Deserialize the slice table, if there is one, and set up the local slice.
+	 */
+    sliceTable = (SliceTable *) deserializeNode(serializedSliceInfo);
+	
+	/*
+     * Deserialize the query execution plan (a PlannedStmt node), if there is one.
+     */    
+    plan = (PlannedStmt *) deserializeNode(serializedPlantree,serializedPlantreelen);
+	
+	/*
+	 * Create unnamed portal to run the query or queries in. If there
+	 * already is one, silently drop it.
+	 */
+		portal = CreatePortal("", true, true);
+	
+	/* 
+	 * Start the portal.  No parameters here.
+	 */
+	PortalStart(portal, paramLI, InvalidSnapshot,
+					seqServerHost, seqServerPort);
+
+    /*
+	 * Now we can create the destination receiver object.
+	 */
+	receiver = CreateDestReceiver(dest, portal);					
+
+	/*
+	 * Run the portal to completion, and then drop it (and the receiver).
+	 */
+	(void) PortalRun();
+		
+	(*receiver->rDestroy) (receiver);
+
+	PortalDrop(portal, false);
+
+	finish_xact_command();
+		
+}
+```
+
+### Initialization
+_**PortalStart**_
+```C
+PortalStart
+	ExecutorStart(queryDesc, eflags);	
+	{	
+		if (Gp_role == GP_ROLE_EXECUTE)
+		{
+			for (i=1; i <= queryDesc->plannedstmt->nMotionNodes; i++)
+			{
+				InitMotionLayerNode(estate->motionlayer_context, i);
+			}
+			
+			SetupInterconnect(estate);
+		}		
+		/*
+		 * Initialize the plan state tree
+		 */
+		InitPlan(queryDesc, eflags);
+	}
+
+```
+_**SetupInterconnect**_
+```C
+SetupInterconnect(estate);
+	if (Gp_interconnect_type == INTERCONNECT_TYPE_UDPIFC)
+		SetupUDPIFCInterconnect(estate);
+	else if (Gp_interconnect_type == INTERCONNECT_TYPE_UDP)
+		SetupUDPInterconnect(estate);
+	else if (Gp_interconnect_type == INTERCONNECT_TYPE_TCP)
+		SetupTCPInterconnect(estate);
+```		   
+_**SetupTCPInterconnect**_
+```C
+SetupTCPInterconnect
+		/* initially kick-off any outgoing connections for mySlice. */
+		sendingChunkTransportState = startOutgoingConnections();
+				
+        for (i = 0; i < n; i++)
+		{
+			index = i;
+
+			conn = &sendingChunkTransportState->conns[index];
+			setupOutgoingConnection(estate->interconnect_context, 
+                                                sendingChunkTransportState, conn);
+		}
+```
+_**setupOutgoingConnection**_
+```C
+setupOutgoingConnection
+	socket(addrs->ai_family, addrs->ai_socktype, addrs->ai_protocol);
+	bind(conn->sockfd, (struct sockaddr *)&saddr, saddr_len) 
+	connect(conn->sockfd, addrs->ai_addr, addrs->ai_addrlen);
+```
+
+### Query Execution
+_**PortalRun**_
+```C		
+PortalRun
+	PortalRunSelect
+		ExecutorRun
+		   ExecutePlan
+```
+
+_**ExecutePlan**_
+```C
+ExecutePlan	
+
+	/*
+	 * Make sure slice dependencies are met
+	 */
+	ExecSliceDependencyNode(PlanState *node)
+	
+	/*
+	 * Loop until we've processed the proper number of tuples from the plan.
+	 */
+	for (;;)
+	{
+		ExecProcNode()
+	}
+
+```
+_**ExecMotion**_
+```C
+ExecMotion
+   execMotionSender(node);
+        doSendTuple
+            SendTuple
+				SendTupleChunkToAMS
+				    transportStates->SendChunk
+						SendChunkUDP
+							sendOnce
+	execMotionUnsortedReceiver
+		RecvTupleFrom
+			processIncomingChunks
+				RecvTupleChunkFrom
+					RecvTupleChunkFromUDP
+						RecvTupleChunk
+
+```
+
+### Send the result back
+
+_**CreateDestReceiver**_
+```C						
+CreateDestReceiver
+	switch (dest)
+	{
+		case DestRemote:
+		case DestRemoteExecute:
+			return printtup_create_DR(dest, portal);	
+	}
+```
+
+_**printtup_create_DR**_
+```C	
+printtup_create_DR
+	self->pub.receiveSlot = printtup_20;
+	self->pub.rStartup = printtup_startup;
+	self->pub.rShutdown = printtup_shutdown;
+	self->pub.rDestroy = printtup_destroy;	
+```
+
+_**printtup_startup**_
+```C	
+printtup_startup
+	pq_puttextmessage('P', portalName);
+	SendRowDescriptionMessage();
+```
+_**printtup_20**_
+```C	
+printtup_20
+	pq_beginmessage(&buf, 'D');
+	pq_sendcountedtext(&buf, outputstr, strlen(outputstr), true);
+	pq_endmessage(&buf);
