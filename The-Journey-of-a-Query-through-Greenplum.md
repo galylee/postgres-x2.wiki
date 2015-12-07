@@ -177,16 +177,18 @@ _**exec_simple_query**_
 
 
 #### Query Parsing
+
 Given a query in string form, do lexical and grammatical analysis, and return a parse tree.
 
 Postgres uses Flex/Bison as program interptreter to parse SQL query or command.
 
 The task of discovering the source structure again is decomposed into subtasks: 
-1. Split the source file into tokens (Flex). 
-2. Find the hierarchical structure of the program (Bison).
+ 1. Split the source file into tokens (Flex). 
+ 2. Find the hierarchical structure of the program (Bison).
 
 
-_**Lex**_
+_**Flex**_
+
 flex is a tool for generating scanners: programs which recognized lexical patterns in text. flex reads the given input files, or its standard input if no file names are given, for a description of a scanner to generate.
 
 For example, in the following code, 'digit' is defined as the regular expression [0-9], token like 8989 is reconigzed as digit.
@@ -202,25 +204,34 @@ For example, in the following code, 'digit' is defined as the regular expression
    ....
 ```
 
-_**YACC**_
+_**Bison**_
+Bison is a general-purpose parser generator.
+
+For example, a simple select has three parameters as following
+```SQL   
+    SELECT *                 /* target_list */
+    FROM user                /* from_clause */
+    Where username= 'JOHN' ' /* where_clause */
+```
+A simple select statment is define in the following code.
 ```C
-         src/backend/parser/gram.y 
-         simple_select: 
-                        SELECT opt_distinct target_list 
-                        into_clause from_clause where_clause 
-                        group_clause having_clause window_clause 
-                        { 
-                                        SelectStmt *n = makeNode(SelectStmt); 
-                                        n->distinctClause = $2; 
-                                        n->targetList = $3; 
-                                        n->intoClause = $4; 
-                                        n->fromClause = $5; 
-                                        n->whereClause = $6; 
-                                        n->groupClause = $7; 
-                                        n->havingClause = $8; 
-                                        n->windowClause = $9; 
-                                        $$ = (Node *)n; 
-                         } 
+    src/backend/parser/gram.y 
+    simple_select: 
+          SELECT opt_distinct target_list 
+                 into_clause from_clause where_clause 
+                 group_clause having_clause window_clause 
+           { 
+                 SelectStmt *n = makeNode(SelectStmt); 
+                 n->distinctClause = $2; 
+                 n->targetList = $3; 
+                 n->intoClause = $4; 
+                 n->fromClause = $5; 
+                 n->whereClause = $6; 
+                 n->groupClause = $7; 
+                 n->havingClause = $8; 
+                 n->windowClause = $9; 
+                 $$ = (Node *)n; 
+            } 
 ```
 
 _**SelectStmt**_
