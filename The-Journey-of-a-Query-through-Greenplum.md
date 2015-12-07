@@ -421,7 +421,7 @@ create_seqscan_path(PlannerInfo *root, RelOptInfo *rel)
 }
 ```
 
-** find an optimal way to join all relations into one relation **
+**find an optimal way to join all relations into one relation**
 
 We employ a simple "dynamic programming" algorithm: we first find all ways to build joins of two jointree items, then all ways to build joins of three items (from two-item joins and single items), then four-item joins, and so on until we have considered all ways to join all the items into one rel.
 
@@ -432,11 +432,7 @@ We employ a simple "dynamic programming" algorithm: we first find all ways to bu
         |--|--|--make_one_rel_by_joins
                  {
                     /*
-                     * We employ a simple "dynamic programming" algorithm: we first find all
-                     * ways to build joins of two jointree items, then all ways to build joins
-                     * of three items (from two-item joins and single items), then four-item
-                     * joins, and so on until we have considered all ways to join all the
-                     * items into one rel.
+                     * We employ a simple "dynamic programming" algorithm
                      */
                      for (lev = 2; lev <= levels_needed; lev++)
                      {
