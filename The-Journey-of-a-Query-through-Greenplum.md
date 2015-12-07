@@ -296,9 +296,25 @@ typedef struct Query
 }
 ```
 
+```
+For example:
+
+    SELECT  *
+    FROM    tab1, tab2, tab3, tab4
+    WHERE   tab1.col = tab2.col AND
+        tab2.col = tab3.col AND
+        tab3.col = tab4.col
+
+    Tables 1, 2, 3, and 4 are joined as:
+    {1 2},{2 3},{3 4}
+    {1 2 3},{2 3 4}
+    {1 2 3 4}
+    (other possibilities will be excluded for lack of join clauses)
+```
+
 The primary entry point is planner().
 ```C
-|--grouping_planner
+|--grouping_planner()
   {
      /* Generate the best unsorted and presorted paths for this Query */
      |--query_planner()
