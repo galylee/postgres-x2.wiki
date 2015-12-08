@@ -249,6 +249,36 @@ _**ExecutePlan**_
       }
 ```
 
+```C
+
+   /*
+    *   Scans the relation using the 'access method' indicated and
+    *	returns the next qualifying tuple
+    */
+
+   |--ExecScan()
+      {
+          /*
+           * get a tuple from the access method loop until we obtain a tuple which
+           * passes the qualification.
+           */
+           for (;;)
+           {
+                slot = (*accessMtd) (node);
+                /*
+                 * check that the current tuple satisfies the qual-clause
+                 */
+                if (!qual || ExecQual(qual, econtext, false))
+                {
+                      /*
+                       * Found a satisfactory scan tuple.
+                       */
+                       return slot;
+                }
+            }
+       }
+
+```
 _**ExecMotion**_
 ```C
    src/backend/executor/nodeMotion.c
@@ -274,8 +304,10 @@ _**ExecMotion**_
                 return execMotionSender(node);
            }
        }
+```
 
 ```C
+    src/backend/executor/nodeMotion.c
     |--execMotionUnsortedReceiver()
     |--|--RecvTupleFrom()
           {
