@@ -220,6 +220,30 @@ _**ExecutePlan**_
            }
         }
 ```
+```C
+
+	/*
+	 * Ok, everything is setup for the join so now loop until we return a
+	 * qualifying join tuple.
+	 */
+	ENL1_printf("entering main loop");
+
+	for (;;)
+	{
+		/*
+		 * If we don't have an outer tuple, get the next one and reset the
+		 * inner scan.
+                  */
+                  outerTupleSlot = ExecProcNode(outerPlan);
+
+		/*
+		 * we have an outerTuple, try to get the next inner tuple.
+		 */
+		innerTupleSlot = ExecProcNode(innerPlan);
+
+       }
+
+```
 
 _**ExecMotion**_
 ```C
