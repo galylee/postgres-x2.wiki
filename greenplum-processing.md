@@ -180,6 +180,47 @@ _**ExecutePlan**_
           }
     }
 ```
+
+```C
+     /* Execute the given node to return a(nother) tuple. */
+     |--ExecProcNode
+        {
+	   switch (nodeTag(node))
+	   {
+                 /*
+                  * scan nodes
+                  */
+                 case T_IndexScanState:
+                         result = ExecIndexScan((IndexScanState *) node);
+                         break;
+			/*
+			 * join nodes
+			 */
+                 case T_NestLoopState:
+                         result = ExecNestLoop((NestLoopState *) node);
+                         break;
+                 ....
+
+                 /*
+                 * shareinput nodes
+                 */
+                 case T_ShareInputScanState:
+                         result = ExecShareInputScan((ShareInputScanState *) node);
+                         break;
+                 /*
+                  * materialization nodes
+                  */
+                 case T_SortState:
+                         result = ExecSort((SortState *) node);
+                         break;
+                 case T_MotionState:
+                         result = ExecMotion((MotionState *) node);
+                         break;
+                 ....
+           }
+        }
+```
+
 _**ExecMotion**_
 ```C
 ExecMotion
