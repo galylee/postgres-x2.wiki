@@ -90,11 +90,11 @@ SetupInterconnect(estate);
 ```		   
 _**SetupTCPInterconnect**_
 ```C
-SetupTCPInterconnect
+      SetupTCPInterconnect
 		/* initially kick-off any outgoing connections for mySlice. */
 		sendingChunkTransportState = startOutgoingConnections();
 				
-        for (i = 0; i < n; i++)
+                for (i = 0; i < n; i++)
 		{
 			index = i;
 
