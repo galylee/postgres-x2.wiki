@@ -137,61 +137,48 @@ _**ExecutePlan**_
         	/*
         	 * Process BEFORE EACH STATEMENT triggers
         	 */
-        	 if (Gp_role != GP_ROLE_EXECUTE || Gp_is_writer)
+        	 switch (operation)
         	 {
-        	    switch (operation)
-        	    {
         	       case CMD_UPDATE:
                    ExecBSUpdateTriggers(estate, estate->es_result_relation_info);
                    break;
-               case CMD_DELETE:
-                   ExecBSDeleteTriggers(estate, estate->es_result_relation_info);
-                   break;
                 .......
-        	     }
-        }
+        	  }
 		
 	/*
 	 * Loop until we've processed the proper number of tuples from the plan.
 	 */
-        for (;;)
-        {
-            planSlot = ExecProcNode(planstate);
+         for (;;)
+         {
+            
+           planSlot = ExecProcNode(planstate);
+         
+
+        	   /*
+        	    * Based on the operation, a tuple is either
+        	    * returned it to the user (SELECT) or inserted, deleted, or updated.
+        	    */
+        	    switch (operation)
+        	    {
+        	       case CMD_SELECT:
+        	          ExecSelect(slot, dest, estate);
+        	          result = slot;
+                  break;
+                .......
+            }
          }
 
-        	 /*
-        	 * Based on the operation, a tuple is either
-        	 * returned it to the user (SELECT) or inserted, deleted, or updated.
-        	 */
-        	 switch (operation)
-        	 {
-        	    case CMD_SELECT:
-        	       ExecSelect(slot, dest, estate);
-        	       result = slot;
-               break;
-
-        	   case CMD_INSERT:
-        	       ExecInsert(slot, dest, estate, PLANGEN_PLANNER, false /* isUpdate */);
-        	       result = NULL;
-        	       break;
-           .......
-          }
-
-
-          /*
+         /*
           * Process AFTER EACH STATEMENT triggers
           */
-          if (Gp_role != GP_ROLE_EXECUTE || Gp_is_writer)
+          switch (operation)
           {
-              switch (operation)
-              {
-                  case CMD_UPDATE:
-                       ExecASUpdateTriggers(estate, estate->es_result_relation_info);
-                       break;
-                        ......
-              }
-           }
-   }
+               case CMD_UPDATE:
+                    ExecASUpdateTriggers(estate, estate->es_result_relation_info);
+                    break;
+                    ......
+          }
+    }
 ```
 _**ExecMotion**_
 ```C
