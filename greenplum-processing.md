@@ -21,7 +21,7 @@ exec_mpp_query
      */
     sliceTable = (SliceTable *) deserializeNode(serializedSliceInfo);
 	
-	/*
+    /*
      * Deserialize the query execution plan (a PlannedStmt node), if there is one.
      */    
     plan = (PlannedStmt *) deserializeNode(serializedPlantree,serializedPlantreelen);
@@ -122,10 +122,10 @@ PortalRun
             |--|--ExecutorRun()
             |--|--|--ExecutePlan()
       case PORTAL_MULTI_QUERY:
-           /* Execute a portal's queries in the general case (multi queries or non-SELECT-like queries)
-	   |--PortalRunMulti(portal, isTopLevel, dest, altdest, completionTag);
-               /* process utility functions (create, destroy, etc..) */
+             /* Execute multi queries or non-SELECT-like queries*/
+            |--PortalRunMulti(portal, isTopLevel, dest, altdest, completionTag);
             |--|--PortalRunUtility(portal, stmt, isTopLevel, altdest, NULL);
+                  /* process utility functions (create, destroy, etc..) */
    }
 				   
 ```
