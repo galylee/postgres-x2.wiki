@@ -134,68 +134,55 @@ _**ExecutePlan**_
 ```C
    ExecutePlan()	
    {
-        	/*
-        	 * Process BEFORE EACH STATEMENT triggers
-        	 */
-        	 switch (operation)
-        	 {
-        	       case CMD_UPDATE:
-                   ExecBSUpdateTriggers(estate, estate->es_result_relation_info);
-                   break;
-                .......
-        	  }
-		
-	/*
-	 * Loop until we've processed the proper number of tuples from the plan.
-	 */
+         /*
+          * Process BEFORE EACH STATEMENT triggers
+          */
+         .......		
+         
+         /*
+          * Loop until we've processed the proper number of tuples from the plan.
+          */
          for (;;)
          {
-            
-           planSlot = ExecProcNode(planstate);
-         
-
-        	   /*
-        	    * Based on the operation, a tuple is either
-        	    * returned it to the user (SELECT) or inserted, deleted, or updated.
-        	    */
-        	    switch (operation)
-        	    {
-        	       case CMD_SELECT:
+              planSlot = ExecProcNode(planstate);
+   
+              /*
+              * Based on the operation, a tuple is either              
+              * returned it to the user (SELECT) or inserted, deleted, or updated.
+              */
+              switch (operation)
+              {
+                    case CMD_SELECT:
         	          ExecSelect(slot, dest, estate);
         	          result = slot;
-                  break;
-                .......
-            }
-         }
+                    break;
+                    .......
+              }
+          }
 
          /*
           * Process AFTER EACH STATEMENT triggers
           */
-          switch (operation)
-          {
-               case CMD_UPDATE:
-                    ExecASUpdateTriggers(estate, estate->es_result_relation_info);
-                    break;
-                    ......
-          }
+         ......
+
     }
 ```
 
 ```C
      /* Execute the given node to return a(nother) tuple. */
-     |--ExecProcNode
+     |--ExecProcNode()
         {
 	   switch (nodeTag(node))
 	   {
                  /*
                   * scan nodes
                   */
-                 case T_IndexScanState:
+                  case T_IndexScanState:
                          result = ExecIndexScan((IndexScanState *) node);
                          break;
-			/*
-			 * join nodes
-			 */
+                 /*
+                  * join nodes
+                  */
                  case T_NestLoopState:
                          result = ExecNestLoop((NestLoopState *) node);
                          break;
@@ -221,49 +208,84 @@ _**ExecutePlan**_
         }
 ```
 ```C
-
+   src/backend/executor/nodeNestloop.c
+   |--ExecNestLoop()
+     {
 	/*
 	 * Ok, everything is setup for the join so now loop until we return a
 	 * qualifying join tuple.
 	 */
-	ENL1_printf("entering main loop");
-
+	
 	for (;;)
 	{
-		/*
-		 * If we don't have an outer tuple, get the next one and reset the
-		 * inner scan.
-                  */
+                /*
+                 * If we don't have an outer tuple, get the next one and reset the
+                 * inner scan.
+                 */
                   outerTupleSlot = ExecProcNode(outerPlan);
 
-		/*
-		 * we have an outerTuple, try to get the next inner tuple.
-		 */
-		innerTupleSlot = ExecProcNode(innerPlan);
+                /*
+                 * we have an outerTuple, try to get the next inner tuple.
+                 */
+                 innerTupleSlot = ExecProcNode(innerPlan);
+                
+                /*
+                 * at this point we have a new pair of inner and outer tuples so we
+                 * test the inner and outer tuples to see if they satisfy the node's
+                 * qualification.                 
+                 *
+                 */
 
-       }
+                 if (ExecQual(joinqual, econtext, node->nl_qualResultForNull))
+                 {
 
+                     /*
+                      * qualification was satisfied so we project and return the
+                      * slot containing the result tuple using ExecProject().
+                      */
+                      return ExecProject(node->js.ps.ps_ProjInfo, NULL);
+		}
+          }
+      }
 ```
 
 _**ExecMotion**_
 ```C
-ExecMotion
-   execMotionSender(node);
-        doSendTuple
-            SendTuple
-				SendTupleChunkToAMS
-				    transportStates->SendChunk
-						SendChunkUDP
-							sendOnce
-	execMotionUnsortedReceiver
-		RecvTupleFrom
-			processIncomingChunks
-				RecvTupleChunkFrom
-					RecvTupleChunkFromUDP
-						RecvTupleChunk
+   src/backend/executor/nodeMotion.c
+   |--ExecMotion()
+      {
+           /*
+            * at the top here we basically decide: -- SENDER vs. RECEIVER and --
+            * SORTED vs. UNSORTED
+            */
+           if (node->mstype == MOTIONSTATE_RECV)
+           {
+               if (motion->sendSorted)
+               {
+                  if (gp_enable_motion_mk_sort)
+                      tuple = execMotionSortedReceiver_mk(node);
+                  else
+                      tuple = execMotionSortedReceiver(node);
+               }  else
+                      tuple = execMotionUnsortedReceiver(node);
+           } 
+           else if(node->mstype == MOTIONSTATE_SEND)
+           {
+                return execMotionSender(node);
+           }
+       }
 
+```C
+    |--execMotionUnsortedReceiver()
+    |--|--RecvTupleFrom()
+          {
+             pMNEntry = getMotionNodeEntry(mlStates, motNodeID, "RecvTupleFrom");
+
+             processIncomingChunks();
+
+             *tup_i = htfifo_gettuple(pMNEntry->ready_tuples);
+          }
 ```
-
 ### Send the result back
 
 _**CreateDestReceiver**_
