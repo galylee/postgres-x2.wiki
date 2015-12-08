@@ -12,13 +12,13 @@ _**exec_mpp_query**_
  */
 exec_mpp_query
 {
-	Assert(Gp_role == GP_ROLE_EXECUTE);
+    Assert(Gp_role == GP_ROLE_EXECUTE);
 
-	start_xact_command();
+    start_xact_command();
 	
-	/*
-	 * Deserialize the slice table, if there is one, and set up the local slice.
-	 */
+    /*
+     * Deserialize the slice table, if there is one, and set up the local slice.
+     */
     sliceTable = (SliceTable *) deserializeNode(serializedSliceInfo);
 	
 	/*
@@ -26,33 +26,32 @@ exec_mpp_query
      */    
     plan = (PlannedStmt *) deserializeNode(serializedPlantree,serializedPlantreelen);
 	
-	/*
-	 * Create unnamed portal to run the query or queries in. If there
-	 * already is one, silently drop it.
-	 */
-		portal = CreatePortal("", true, true);
+    /*
+     * Create unnamed portal to run the query or queries in. If there
+     * already is one, silently drop it.
+     */
+    portal = CreatePortal("", true, true);
 	
-	/* 
-	 * Start the portal.  No parameters here.
-	 */
-	PortalStart(portal, paramLI, InvalidSnapshot,
-					seqServerHost, seqServerPort);
+    /* 
+    * Start the portal.  No parameters here.
+    */
+    PortalStart(portal, paramLI, InvalidSnapshot,seqServerHost, seqServerPort);
 
     /*
-	 * Now we can create the destination receiver object.
-	 */
-	receiver = CreateDestReceiver(dest, portal);					
+    * Now we can create the destination receiver object.
+    */
+    receiver = CreateDestReceiver(dest, portal);					
 
-	/*
-	 * Run the portal to completion, and then drop it (and the receiver).
-	 */
-	(void) PortalRun();
+    /*
+     * Run the portal to completion, and then drop it (and the receiver).
+     */
+    (void) PortalRun();
 		
-	(*receiver->rDestroy) (receiver);
+    (*receiver->rDestroy) (receiver);
 
-	PortalDrop(portal, false);
+    PortalDrop(portal, false);
 
-	finish_xact_command();
+    finish_xact_command();
 		
 }
 ```
@@ -116,9 +115,19 @@ setupOutgoingConnection
 _**PortalRun**_
 ```C		
 PortalRun
-	PortalRunSelect
-		ExecutorRun
-		   ExecutePlan
+   switch (portal->strategy)
+   {
+      case PORTAL_ONE_SELECT:
+            |--(void) PortalRunSelect(portal, true, count, dest);
+            |--|--ExecutorRun()
+            |--|--|--ExecutePlan()
+      case PORTAL_MULTI_QUERY:
+           /* Execute a portal's queries in the general case (multi queries or non-SELECT-like queries)
+	   |--PortalRunMulti(portal, isTopLevel, dest, altdest, completionTag);
+               /* process utility functions (create, destroy, etc..) */
+            |--|--PortalRunUtility(portal, stmt, isTopLevel, altdest, NULL);
+   }
+				   
 ```
 
 _**ExecutePlan**_
