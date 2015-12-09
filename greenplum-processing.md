@@ -1,5 +1,8 @@
 ### Query Processing
 _**exec_mpp_query**_
+
+When QE receives the plan dispatched from QD, it calls exec_mpp_query to handle it. Normally, a query need to go through the process of parse/analysis/rewrite/plan/execution/return result, but because the query had already been planned at QD, so it deserialize the query execution plan from QD, and excutes it, finnally it returns the result back to QD.
+ 
 ```C
 /*
  * exec_mpp_query
@@ -58,6 +61,9 @@ exec_mpp_query
 
 ### Initialization
 _**PortalStart**_
+
+Before the execution, the executor needs to do some initialization work. One of the noticable work is to setup the inter connect between segements for data transfer between them. 
+
 ```C
 PortalStart
 	ExecutorStart(queryDesc, eflags);	
@@ -78,6 +84,7 @@ PortalStart
 	}
 
 ```
+EState is used to store the information about execution. The slices table and interconnection information are stored here.
 
 ```C
 typedef struct EState
@@ -92,6 +99,7 @@ typedef struct EState
 
 }
 ```
+
 ```C
 typedef struct Slice
 {
