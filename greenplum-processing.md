@@ -109,18 +109,19 @@ typedef struct ChunkTransportStateEntry
 	   
 _**SetupTCPInterconnect**_
 ```C
-      SetupTCPInterconnect
-		/* initially kick-off any outgoing connections for mySlice. */
-		sendingChunkTransportState = startOutgoingConnections();
-				
-                for (i = 0; i < n; i++)
-		{
-			index = i;
+      |--SetupTCPInterconnect()
+         {
+            /* Initiate outgoing connections. */
+            sendingChunkTransportState = startOutgoingConnections();
 
-			conn = &sendingChunkTransportState->conns[index];
-			setupOutgoingConnection(estate->interconnect_context, 
-                                                sendingChunkTransportState, conn);
-		}
+	   /* now we'll do some setup for each of our Receiving Motion Nodes. */
+           foreach(cell, mySlice->children)
+           {
+                 aSlice = (Slice *) list_nth(estate->interconnect_context->sliceTable->slices, childId);
+                 (void) createChunkTransportState(estate->interconnect_context, aSlice, mySlice, totalNumProcs);
+           }
+        }
+
 ```
 
 ### Query Execution
