@@ -99,6 +99,7 @@ typedef struct EState
 
 }
 ```
+A distributed plan is divided into slices, a slice is an indepente executable portion of plan, each motion node create two slices. All of the slice in a plan are store in a slice table. Each slice has its index number and gang, which is the excuting nodes of the slice
 
 ```C
 typedef struct Slice
@@ -149,6 +150,34 @@ typedef struct Slice
 	List *primaryProcesses;
 } Slice;
 ```
+
+```C
+typedef struct MotionNodeEntry
+{
+	/*
+	 * First value in entry has to be the key value.  The key is the motion
+	 * node ID.
+	 */
+	int16           motion_node_id;
+
+
+	/*
+	 * Our route-based array of htup_fifos, for the case where we are a merge receive.
+	 */
+	ChunkSorterEntry *ready_tuple_lists;
+
+	/* The description of tuples that this motion node will be exchanging. */
+	TupleDesc       tuple_desc;
+
+	/*
+	 * If preserve_order is false, this is used to hold completed tuples that
+	 * have not yet been consumed.  If preserve_order is true, this is NULL.
+	 */
+	htup_fifo       ready_tuples;
+}
+```
+
+The connections of between motion peers are store in the ChunkTransportStateEntry.
 ```C
 typedef struct ChunkTransportStateEntry
 {
@@ -163,8 +192,11 @@ typedef struct ChunkTransportStateEntry
 } ChunkTransportStateEntry;
 
 ```
-	   
+
 _**SetupTCPInterconnect**_
+
+Before the exeuction, the interconnect needs to setup the outoing and incoming connections. Greenplum supports both TCP and UDP connections.
+
 ```C
       |--SetupTCPInterconnect()
          {
@@ -196,6 +228,9 @@ _**SetupTCPInterconnect**_
 
 ### Query Execution
 _**PortalRun**_
+
+The actual execution of the plan is in PortalRun, a simple query is dispatched to ExecutePlan, but the DDL commands is dispatched to PortalRunUtility. 
+
 ```C		
 PortalRun
    switch (portal->strategy)
@@ -214,6 +249,9 @@ PortalRun
 ```
 
 _**ExecutePlan**_
+
+Postgres Executor uses a demand-pull pipeline mechanism to process the whole plan tree. ExecProcNode pull one tuple from the top node in the plan, which recruisively execute its child nodes in the plan. 
+
 ```C
    ExecutePlan()	
    {
@@ -236,8 +274,8 @@ _**ExecutePlan**_
               switch (operation)
               {
                     case CMD_SELECT:
-        	          ExecSelect(slot, dest, estate);
-        	          result = slot;
+        	             ExecSelect(slot, dest, estate);
+        	             result = slot;
                     break;
                     .......
               }
@@ -250,6 +288,7 @@ _**ExecutePlan**_
 
     }
 ```
+ExecProcNode call different node handler according to its node type. 
 
 ```C
      /* Execute the given node to return a(nother) tuple. */
@@ -290,6 +329,8 @@ _**ExecutePlan**_
            }
         }
 ```
+For a NestLoop, it gets one tuple from outer node and then get another tuple from inner node, if two tuple satisfies qualification, it returns the joinned tuple. 
+
 ```C
    src/backend/executor/nodeNestloop.c
    |--ExecNestLoop()
@@ -331,6 +372,7 @@ _**ExecutePlan**_
           }
       }
 ```
+For a scan node, it calls the access method according its access method type.
 
 ```C
 
