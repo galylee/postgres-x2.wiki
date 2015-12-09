@@ -117,8 +117,21 @@ _**SetupTCPInterconnect**_
 	   /* now we'll do some setup for each of our Receiving Motion Nodes. */
            foreach(cell, mySlice->children)
            {
-                 aSlice = (Slice *) list_nth(estate->interconnect_context->sliceTable->slices, childId);
-                 (void) createChunkTransportState(estate->interconnect_context, aSlice, mySlice, totalNumProcs);
+                 aSlice = (Slice *) list_nth();
+
+                 |--createChunkTransportState();
+                    {
+                        pEntry = &transportStates->states[motNodeID - 1];
+
+                         	for (i = 0; i < pEntry->numConns; i++)
+                         {
+                            MotionConn *conn = &pEntry->conns[i];
+
+                            /* Initialize MotionConn entry. */
+                            conn->state = mcsNull;
+                            conn->sockfd = -1;
+                          }
+                    }
            }
         }
 
