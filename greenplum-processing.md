@@ -91,7 +91,57 @@ typedef struct EState
         ......
 
 }
+```
+```C
+typedef struct Slice
+{
+	NodeTag type;
 
+	/*
+	 * The index in the global slice table of this
+	 * slice.  The root slice of the main plan is
+	 * always 0. Slices that have senders at their
+	 * local root have a sliceIndex equal to the
+	 * motionID of their sender Motion.
+	 *
+	 * Undefined slices should have this set to
+	 * -1.
+	 */
+	int sliceIndex;
+
+	/*
+	 * The root slice of the slice tree of which
+	 * this slice is a part.
+	 */
+	int rootIndex;
+
+	/*
+	 * the index of parent in global slice table (origin 0)
+	 * or -1 if this is root slice.
+	 */
+	int parentIndex;
+
+	/*
+	 * An integer list of indices in the global slice
+	 * table (origin  0) of the child slices of
+	 * this slice, or -1 if this is a leaf slice.
+	 * A child slice corresponds to a receiving
+	 * motion in this slice.
+	 */
+	List *children;
+
+	struct Gang *primaryGang;
+
+	/*
+	 * A list of CDBProcess nodes corresponding to
+	 * the worker processes allocated to implement
+	 * this plan slice.
+	 *
+          */
+	List *primaryProcesses;
+} Slice;
+```
+```C
 typedef struct ChunkTransportStateEntry
 {
 
@@ -103,7 +153,6 @@ typedef struct ChunkTransportStateEntry
     struct Slice   *recvSlice;
 
 } ChunkTransportStateEntry;
-
 
 ```
 	   
