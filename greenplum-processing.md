@@ -78,16 +78,35 @@ PortalStart
 	}
 
 ```
-_**SetupInterconnect**_
+
 ```C
-SetupInterconnect(estate);
-	if (Gp_interconnect_type == INTERCONNECT_TYPE_UDPIFC)
-		SetupUDPIFCInterconnect(estate);
-	else if (Gp_interconnect_type == INTERCONNECT_TYPE_UDP)
-		SetupUDPInterconnect(estate);
-	else if (Gp_interconnect_type == INTERCONNECT_TYPE_TCP)
-		SetupTCPInterconnect(estate);
-```		   
+typedef struct EState
+{
+         ......
+	/* Additions for MPP plan slicing. */
+	struct SliceTable *es_sliceTable;
+
+	void	   *motionlayer_context;  /* Motion Layer state */
+	struct ChunkTransportState *interconnect_context; /* Interconnect state */
+        ......
+
+}
+
+typedef struct ChunkTransportStateEntry
+{
+
+    /* Connection array: first the primaries, then the mirrors (if needed) */
+    MotionConn *conns;
+
+    /* slice table entries */
+    struct Slice   *sendSlice;
+    struct Slice   *recvSlice;
+
+} ChunkTransportStateEntry;
+
+
+```
+	   
 _**SetupTCPInterconnect**_
 ```C
       SetupTCPInterconnect
@@ -102,13 +121,6 @@ _**SetupTCPInterconnect**_
 			setupOutgoingConnection(estate->interconnect_context, 
                                                 sendingChunkTransportState, conn);
 		}
-```
-_**setupOutgoingConnection**_
-```C
-setupOutgoingConnection
-	socket(addrs->ai_family, addrs->ai_socktype, addrs->ai_protocol);
-	bind(conn->sockfd, (struct sockaddr *)&saddr, saddr_len) 
-	connect(conn->sockfd, addrs->ai_addr, addrs->ai_addrlen);
 ```
 
 ### Query Execution
