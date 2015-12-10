@@ -10,7 +10,7 @@ This is not a full design document or full source code analysis. Though the inte
 
 + Target software 
 
-Greenplum 
+Greenplum 4.3.6
 
 
 + License 
