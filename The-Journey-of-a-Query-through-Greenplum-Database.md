@@ -1,25 +1,28 @@
-This is a document try to explain the source code internal of 
+This is a document try to explain the source code of Greenplum database.
 
 # Preface
 
-+ objective 
++ **Objective** 
 
-The purpose of this document is to explain the source code of Greenplum by following a query processing main flow. This approach try to pickup the critical functions and data structures from the source code, and the function also had been simplified to make it more easier to understand the logic. It serves as a source code reading guide.
+    The purpose of this document is to explain the source code of Greenplum by following a query processing main flow. This approach try to pickup the critical functions and data structures from the source code, and the function also had been simplified to make it more easier to understand the logic. It serves as a source code reading guide.
 
-This is not a full design document or full source code analysis. Though the internal and design information of Greenplum is very limited, if you want to get to know more information about that, you can first read the internal document of Postgres in the PostgreSQL official documents, or the papers about HAWQ.
+    This is not a full design document or full source code analysis. Though the internal and design information of Greenplum is very limited, if you want to get to know more information about that, you can first read the internal document of Postgres in [PostgreSQL Official Document](http://www.postgresql.org/docs/9.5/static/internals.html), or the papers about HAWQ: [HAWQ: a massively parallel processing SQL engine in hadoop.](https://github.com/changleicn/publications/raw/master/hawq-sigmod-2014.pdf).
 
-+ Target software 
++ **Target software**
 
-Greenplum 4.3.6
+    Greenplum 4.3.6
+
++ **License**
+
+    This document is under Creative Commons license BY. 
+
++ **Author** 
+  
+    Author: Galy Lee (galylee at gmail dot com)
+
+    Also it belongs to a sub project of [Codeasy](https://github.com/galylee/codeasy/) which is aiming to document the source code of opensource projects, please feel free to contribute to our project.
 
 
-+ License 
-
-This document is under Creative Commons license BY. 
-
-+ Contributions 
-
-Also it belongs to a sub project of Codeasy which is aiming to document the source code of opensource projects, please feel free to contribute to our project.
 
 ## Architecture overview 
 
