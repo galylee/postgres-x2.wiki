@@ -1,16 +1,20 @@
 This is a document try to explain the source code internal of 
 
 # Preface
+
 + objective 
+
 The purpose of this document is to explain the source code of Greenplum by following a query processing main flow. This approach try to pickup the critical functions and data structures from the source code, and the function also had been simplified to make it more easier to understand the logic. It serves as a source code reading guide.
 
 This is not a full design document or full source code analysis. Though the internal and design information of Greenplum is very limited, if you want to get to know more information about that, you can first read the internal document of Postgres in the PostgreSQL official documents, or the papers about HAWQ.
 
 + Target software 
+
 Greenplum 
 
 
 + License 
+
 This document is under Creative Commons license BY. 
 
 + Contributions 
