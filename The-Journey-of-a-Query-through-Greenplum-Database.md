@@ -12,6 +12,10 @@ This is a document try to explain the source code of Greenplum database.
 
     Greenplum 4.3.6
 
+    Source code in Github:[Greenplum](https://github.com/greenplum-db/gpdb)
+
+    Official website: [Greenplum Site](http://greenplum.org/)
+ 
 + **License**
 
     This document is under Creative Commons license BY. 
