@@ -6,7 +6,7 @@ This is a document try to explain the source code of Greenplum database.
 
 + **Objective** 
 
-    The purpose of this document is to explain the source code of Greenplum by following a query processing main flow. This approach try to pickup the critical functions and data structures from the source code, and the function also had been simplified to make it more easier to understand the logic. It serves as a source code reading guide.
+    The purpose of this document is to explain the source code of Greenplum by following a query processing main flow. This approach tries to pick up the critical functions and data structures from the source code, and the function also had been simplified to make it more easier to understand the logic. It serves as a source code reading guide.
 
     This is not a full design document or full source code analysis. Though the internal and design information of Greenplum is very limited, if you want to get to know more information about that, you can first read the internal document of Postgres in [PostgreSQL Official Document](http://www.postgresql.org/docs/9.5/static/internals.html), or the papers about HAWQ: [HAWQ: a massively parallel processing SQL engine in hadoop.](https://github.com/changleicn/publications/raw/master/hawq-sigmod-2014.pdf).
 
@@ -30,17 +30,17 @@ This is a document try to explain the source code of Greenplum database.
 
 ## Architecture overview 
 
-Greenplum is a typical share-nothing architecutre MPP data base, it has one **master** and multiple **segments**, actual data is distributed by Hash or round robin in segments, and master is the interface to the client. 
+Greenplum is a typical share-nothing architecture MPP data base, it has one **master** and multiple **segments**, actual data is distributed by Hash or round robin in segments, and master is the interface to the client. 
 
 - **Nodes**
 
     - _Master node_
 
-         There is on one Primary master, master has one Standby, master ships its WAL to its stanby for HA.
+         There is on one Primary master, master has one Standby, master ships its WAL to its standby for HA.
 
     - _Segment node_
 
-        There are multiple segments, each segement has one primary and one mirroring site.
+        There are multiple segments, each segment has one primary and one mirroring site.
 
 - **Processes**
 
@@ -50,7 +50,7 @@ Greenplum is a typical share-nothing architecutre MPP data base, it has one **ma
 
     - _Utility processes_ 
 
-           There are other untility processes for different functionalities:  bgwriter(data writer), Stats Collector Process, ftsprobe(only master, hearbeat service), seqserver(only master, global sequence), Logger
+           There are other utility processes for different functionalities:  bgwriter(data writer), Stats Collector Process, ftsprobe(only master, heartbeat service), seqserver(only master, global sequence), Logger
 
     - _Backend processes_
 
@@ -60,15 +60,15 @@ Greenplum is a typical share-nothing architecutre MPP data base, it has one **ma
     
      - _Motion_
 
-         In Greenplum, because data is distributed in segements, so segements need to ship their own portion of data to other nodes, it introduces an operator called Motion into the plan tree, the Motion operator is used to send or receive tuples from other nodes, it has three type of operations: Gather motion, Broadcast motion, Redistribute motion. 
+         In Greenplum, because data is distributed in segments, so segments need to ship their own portion of data to other nodes, it introduces an operator called Motion into the plan tree, the Motion operator is used to send or receive tuples from other nodes, it has three type of operations: Gather motion, Broadcast motion, Redistribute motion. 
 
      - _Slice_ 
 
-        The plan is divied into multiple slices by the Motion operator. One slice is a portion of plan which can be executed indepently in on node. A distributed plan has multiple slices.
+        The plan is divided into multiple slices by the Motion operator. One slice is a portion of plan which can be executed independently in on node. A distributed plan has multiple slices.
 
      - _Gang_
 
-       One slice may need segments to finish, so every segement need a worker QE for it. All of the QEs for one slice in the cluster is call Gang. 
+       One slice may need segments to finish, so every segment need a worker QE for it. All of the QEs for one slice in the cluster is call Gang. 
 
 
 - **A Typical Query Processing Flow**
@@ -133,7 +133,7 @@ _**PostmasterMain**_
 
 Like Postgres, Greenplum is using process model. The master listens on its port, it forks a new process to handle the connection request from client.
 
-When a connection comes, master forks a process in BackendStartup(), and do the client authentication. The new process is usally called as **backend**. Each new connection corresponds to a **backend**.
+When a connection comes, master forks a process in BackendStartup(), and do the client authentication. The new process is usually called as **backend**. Each new connection corresponds to a **backend**.
 
 _**BackendStartup**_
 ```C
@@ -154,7 +154,7 @@ _**BackendStartup**_
 
 ## Client submits its query to the QD
 
-After the **backend process** had been forked, it enters a loop in **PostgresMain()** to accept commands or query from client.  When client sends **query** to the backend, backend reads the query out by **ReadCommand()**, and dispatchs it to proper function according to its **first char**.The meaning of the first char is defined by the **frontend/backend protocol**. For example 'Q' means the comand is a simple query from the frontend,  it is routed to **exec_simple_query()** for handling. 
+After the **backend process** had been forked, it enters a loop in **PostgresMain()** to accept commands or query from client.  When client sends **query** to the backend, backend reads the query out by **ReadCommand()**, and dispatches it to proper function according to its **first char**.The meaning of the first char is defined by the **frontend/backend protocol**. For example 'Q' means the command is a simple query from the frontend,  it is routed to **exec_simple_query()** for handling. 
 
 _**PostgresMain**_
 ```C
@@ -272,13 +272,13 @@ The query parsing is done by
  `parsetree_list = pg_parse_query(query_string);`
 Given a query in string form, it do lexical and grammatical analysis, and return a parse tree.
 
-Postgres uses Flex/Bison as program interptreter to parse SQL query or command.
+Postgres uses Flex/Bison as program interpreter to parse SQL query or command.
 
 _**Flex**_: Split the source file into tokens
 
 flex is a tool for generating scanners: programs which recognized lexical patterns in text. 
 
-For example, in the following code, 'digit' is defined as the regular expression [0-9], token like 8989 is reconigzed as digit.
+For example, in the following code, 'digit' is defined as the regular expression [0-9], token like 8989 is recognized as digit.
 
 ```C
    gpdb/src/backend/parser/scan.l
@@ -301,7 +301,7 @@ For example, a simple select has three parameters as following
     FROM user                /* from_clause */
     Where username= 'JOHN' ' /* where_clause */
 ```
-A simple select statment is define in the following code. The Bison reconigzes the above statment and its parameters, and create a **SelectStmt** data structure, then fills the parameters in it.
+A simple select statement is define in the following code. The Bison recognizes the above statement and its parameters, and create a **SelectStmt** data structure, then fills the parameters in it.
 ```C
     src/backend/parser/gram.y 
     simple_select: 
@@ -321,7 +321,7 @@ A simple select statment is define in the following code. The Bison reconigzes t
                  $$ = (Node *)n; 
             } 
 ```
-The structure to hold the parse result is **SelectStmt**, all of the options in SELECT statment are defined. 
+The structure to hold the parse result is **SelectStmt**, all of the options in SELECT statement are defined. 
 
 _**SelectStmt**_
 ```C
@@ -394,7 +394,7 @@ In the transformStmt(), `rte->relid = RelationGetRelid(rel);`, the relation id o
 ```
 **Query struct**
 
-Query strcture hold the result of transformed parsing tree.
+Query structure hold the result of transformed parsing tree.
 
 ```C
 typedef struct Query 
@@ -494,7 +494,7 @@ set_base_rel_pathlist() finds seqscan and all index paths for each base relation
 
 **Seqscan Path**
 
-It makes a T_SeqScan type node, and also it caculates the cost for the sequential scan in `cost_seqscan(pathnode, root, rel)` . 
+It makes a T_SeqScan type node, and also it calculates the cost for the sequential scan in `cost_seqscan(pathnode, root, rel)` . 
 
 ```C
 
@@ -638,7 +638,7 @@ BackendRun
 
 _**MPP Query Processing**_
 
-When QE receives the plan dispatched from QD, it calls exec_mpp_query to handle it. Normally, a query need to go through the process of parse/analysis/rewrite/plan/execution/return result, but because the query had already been planned at QD, so it deserialize the query execution plan from QD, and excutes it, finnally it returns the result back to QD.
+When QE receives the plan dispatched from QD, it calls exec_mpp_query to handle it. Normally, a query need to go through the process of parse/analysis/rewrite/plan/execution/return result, but because the query had already been planned at QD, so it deserialize the query execution plan from QD, and executes it, finally it returns the result back to QD.
  
 ```C
 /*
@@ -700,7 +700,7 @@ exec_mpp_query
 
 _**QE execution initialization**_
 
-Before the execution, the executor needs to do some initialization work. One of the noticable work is to setup the inter connect between segements for data transfer between them. 
+Before the execution, the executor needs to do some initialization work. One of the noticeable work is to setup the inter connect between segments for data transfer between them. 
 
 ```C
 PortalStart
@@ -739,7 +739,7 @@ typedef struct EState
 
 }
 ```
-A distributed plan is divided into slices, a slice is an indepente executable portion of plan, each motion node create two slices. All of the slice in a plan are store in a slice table. Each slice has its index number and gang, which is the excuting nodes of the slice
+A distributed plan is divided into slices, a slice is an independent executable portion of plan, each motion node create two slices. All of the slice in a plan are store in a slice table. Each slice has its index number and gang, which is the executing nodes of the slice
 
 **Slice** 
 
@@ -895,7 +895,7 @@ PortalRun
 
 _**Execute Plan**_
 
-Postgres Executor uses a demand-pull pipeline mechanism to process the whole plan tree. ExecProcNode pull one tuple from the top node in the plan, which recruisively execute its child nodes in the plan. 
+Postgres Executor uses a demand-pull pipeline mechanism to process the whole plan tree. ExecProcNode pull one tuple from the top node in the plan, which recursively execute its child nodes in the plan. 
 
 ```C
    ExecutePlan()	
