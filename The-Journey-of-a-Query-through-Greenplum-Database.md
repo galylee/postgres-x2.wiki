@@ -1,6 +1,8 @@
+# The Journey of a Query through Greenplum Database
+
 This is a document try to explain the source code of Greenplum database.
 
-# Preface
+## Preface
 
 + **Objective** 
 
@@ -27,13 +29,57 @@ This is a document try to explain the source code of Greenplum database.
     Also it belongs to a sub project of [Codeasy](https://github.com/galylee/codeasy/) which is aiming to document the source code of opensource projects, please feel free to contribute to our project.
 
 
-
 ## Architecture overview 
 
-Greenplum has one **master** and multiple **segments**, actual data is stored in segments, and master accept requests from client and dispatches sub plans to segments, segments get the data from disk and send back to master. Finally master assemble the result and return to client.   
+Greenplum has one **master** and multiple **segments**, actual data is distributed by Hash or round robin in segments, and master is the interface to the client. It accept requests from client and dispatches sub plans to segments, segments get the data from disk and send back to master. Finally master assemble the result and return to client.
 
+- **Nodes**
 
-## Master main entry
+    **Master node**(one Primary, one Standby)
+
+    **Segment node** (Multiple segments, each segement has one primary and one mirroring site)
+
+- **Processes**
+
+    **Postmaster process**: Each GPDB instance has one postmaster process, it listens for connections from client and fork a backend processes
+
+    **Utility processes**: bgwriter(data writer), Stats Collector Process, ftsprobe(only master, hearbeat service), seqserver(only master, global sequence), Logger
+
+    **Backend processes**: QD(Session processes in Master, Query Dispatcher), QE(Session processes in Segment, Query Executor)
+
++ **MPP processing**
+
++ **Interconnect**
+
++ **The protocols**
+
++ A typical flow
+
+    1. Master listens on its port, client connects to Postmaster on Master
+    
+    2. Postmaster forks a new backend QD (Query Dispatcher process)
+        
+    3. Client submits its query to the QD
+
+    4. QD parses query , then do analysis and rewrite 
+
+    5. QD performs query planning
+
+    6. QD prepares for plan execution(setup gangs, brings up QEs and setup interconnects) 
+
+    7. QD dispatches the plan to QE processes
+
+    8. QE prepares for the execution
+ 
+    9. QE execute portion of query plan
+
+   10. QEs exchanges data when executing the plan
+   
+    11. QE get the result and response back to QD when done
+
+Like Postgres, Greenplum is using process model. The master listens on its port, it forks a new process to handle the connection request from client.
+
+## Master listens on its port, client connects to Postmaster on Master
 
 
 The main entry of master is in **PostmasterMain()**.
@@ -44,7 +90,7 @@ _**Main**_
     |--Main()
     |--|--PostmasterMain()
 ```
-Like Postgres, Greenplum is using process model. The master listens on its port, it forks a new process to handle the connection request from client.
+
 
 ServerLoop() is the main idle loop of master.
 
@@ -65,6 +111,7 @@ _**PostmasterMain**_
               }		
           }
 ```
+## Postmaster forks a new backend QD (Query Dispatcher process)
 
 When a connection comes, master fork a process in BackendStartup(), and do the client authentication. The new process is usally called as **backend**. Each new connection corresponds to a **backend**.
 
@@ -85,7 +132,7 @@ _**BackendStartup**_
      }
 ```
 
-## QD：Backend Process
+## Client submits its query to the QD
 
 ### Backend main entry
 
@@ -203,7 +250,7 @@ _**exec_simple_query**_
 ```
 
 
-#### Query Parsing
+## QD parses query , then do analysis and rewrite
 The query parsing is done by 
  `parsetree_list = pg_parse_query(query_string);`
 Given a query in string form, it do lexical and grammatical analysis, and return a parse tree.
@@ -356,7 +403,7 @@ typedef struct Query
 }
 ```
 
-#### Planning
+## QD performs query planning
 ```
 For example:
 
@@ -511,7 +558,9 @@ In merge join, it adds motion nodes above subpaths and decide where to join.
 
 ```
 
-#### Execution
+## QD prepares for plan execution(setup gangs, brings up QEs and setup interconnects)
+
+
 **_PortalStart_**
 ```C
     |--PortalStart
@@ -551,9 +600,7 @@ In merge join, it adds motion nodes above subpaths and decide where to join.
            }	
 ```		
 
-# 2. Segment
-
-## QE：Backend Process
+##QD dispatches the plan to QE processes
 
 ### PostgresMain
 __**BackendRun**__
@@ -635,7 +682,8 @@ exec_mpp_query
 }
 ```
 
-### Initialization
+## QE receives the plan and prepares for the execution 
+
 _**PortalStart**_
 
 Before the execution, the executor needs to do some initialization work. One of the noticable work is to setup the inter connect between segements for data transfer between them. 
@@ -802,7 +850,8 @@ Before the exeuction, the interconnect needs to setup the outoing and incoming c
 
 ```
 
-### Query Execution
+### QE execute portion of query plan
+
 _**PortalRun**_
 
 The actual execution of the plan is in PortalRun, a simple query is dispatched to ExecutePlan, but the DDL commands is dispatched to PortalRunUtility. 
@@ -980,6 +1029,9 @@ For a scan node, it calls the access method according its access method type.
        }
 
 ```
+
+## QEs exchanges data when executing the plan
+
 _**ExecMotion**_
 ```C
    src/backend/executor/nodeMotion.c
@@ -1019,7 +1071,8 @@ _**ExecMotion**_
              *tup_i = htfifo_gettuple(pMNEntry->ready_tuples);
           }
 ```
-### Send the result back
+### QE get the result and response back to QD when done
+
 
 _**CreateDestReceiver**_
 ```C						
