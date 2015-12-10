@@ -12,21 +12,21 @@ This is a document try to explain the source code of Greenplum database.
 
 + **Target software**
 
-    Greenplum 4.3.6
+    + Greenplum 4.3.6
 
-    Source code in Github:[Greenplum](https://github.com/greenplum-db/gpdb)
+    + Source code in Github:[Greenplum](https://github.com/greenplum-db/gpdb)
 
-    Official website: [Greenplum Site](http://greenplum.org/)
+    + Official website: [Greenplum Site](http://greenplum.org/)
  
 + **License**
 
-    This document is under Creative Commons license BY. 
+    + This document is under Creative Commons license BY. 
 
 + **Author** 
   
-    Author: Galy Lee (galylee at gmail dot com)
+    + Author: Galy Lee (galylee at gmail dot com)
 
-    Also it belongs to a sub project of [Codeasy](https://github.com/galylee/codeasy/) which is aiming to document the source code of opensource projects, please feel free to contribute to our project.
+    + Also it belongs to a sub project of [Codeasy](https://github.com/galylee/codeasy/) which is aiming to document the source code of opensource projects, please feel free to contribute to our project.
 
 
 ## Architecture overview 
@@ -35,49 +35,58 @@ Greenplum has one **master** and multiple **segments**, actual data is distribut
 
 - **Nodes**
 
-    **Master node**(one Primary, one Standby)
+    - _Master node_
 
-    **Segment node** (Multiple segments, each segement has one primary and one mirroring site)
+         one Primary, one Standby
+
+    - _Segment node_
+
+        Multiple segments, each segement has one primary and one mirroring site
 
 - **Processes**
 
-    **Postmaster process**: Each GPDB instance has one postmaster process, it listens for connections from client and fork a backend processes
+    - _Postmaster process_
 
-    **Utility processes**: bgwriter(data writer), Stats Collector Process, ftsprobe(only master, hearbeat service), seqserver(only master, global sequence), Logger
+        Each GPDB instance has one postmaster process, it listens for connections from client and fork a backend processes
 
-    **Backend processes**: QD(Session processes in Master, Query Dispatcher), QE(Session processes in Segment, Query Executor)
+    - _Utility processes_ 
 
-+ **MPP processing**
+        bgwriter(data writer), Stats Collector Process, ftsprobe(only master, hearbeat service), seqserver(only master, global sequence), Logger
 
-+ **Interconnect**
+    - _Backend processes_
 
-+ **The protocols**
+           QD(Session processes in Master, Query Dispatcher), QE(Session processes in Segment, Query Executor)
 
-+ A typical flow
+- **MPP processing**
 
-    1. Master listens on its port, client connects to Postmaster on Master
+- **Interconnect**
+
+- **The protocols**
+
+- **A typical flow**
+
+    - Master listens on its port, client connects to Postmaster on Master
     
-    2. Postmaster forks a new backend QD (Query Dispatcher process)
+    - Postmaster forks a new backend QD (Query Dispatcher process)
         
-    3. Client submits its query to the QD
+    - Client submits its query to the QD
 
-    4. QD parses query , then do analysis and rewrite 
+    - QD parses query , then do analysis and rewrite 
 
-    5. QD performs query planning
+    - QD performs query planning
 
-    6. QD prepares for plan execution(setup gangs, brings up QEs and setup interconnects) 
+    - QD prepares for plan execution(setup gangs, brings up QEs and setup interconnects) 
 
-    7. QD dispatches the plan to QE processes
+    - QD dispatches the plan to QE processes
 
-    8. QE prepares for the execution
+    - QE prepares for the execution
  
-    9. QE execute portion of query plan
+    - QE execute portion of query plan
 
-   10. QEs exchanges data when executing the plan
+    - QEs exchanges data when executing the plan
    
-    11. QE get the result and response back to QD when done
+    - QE get the result and response back to QD when done
 
-Like Postgres, Greenplum is using process model. The master listens on its port, it forks a new process to handle the connection request from client.
 
 ## Master listens on its port, client connects to Postmaster on Master
 
@@ -112,6 +121,8 @@ _**PostmasterMain**_
           }
 ```
 ## Postmaster forks a new backend QD (Query Dispatcher process)
+
+Like Postgres, Greenplum is using process model. The master listens on its port, it forks a new process to handle the connection request from client.
 
 When a connection comes, master fork a process in BackendStartup(), and do the client authentication. The new process is usally called as **backend**. Each new connection corresponds to a **backend**.
 
