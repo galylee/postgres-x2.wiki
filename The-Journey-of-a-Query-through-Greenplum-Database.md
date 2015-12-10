@@ -28,10 +28,9 @@ This is a document try to explain the source code of Greenplum database.
 
     + Also it belongs to a sub project of [Codeasy](https://github.com/galylee/codeasy/) which is aiming to document the source code of opensource projects, please feel free to contribute to our project.
 
-
 ## Architecture overview 
 
-Greenplum has one **master** and multiple **segments**, actual data is distributed by Hash or round robin in segments, and master is the interface to the client. 
+Greenplum is a typical share-nothing architecutre MPP data base, it has one **master** and multiple **segments**, actual data is distributed by Hash or round robin in segments, and master is the interface to the client. 
 
 - **Nodes**
 
@@ -59,15 +58,18 @@ Greenplum has one **master** and multiple **segments**, actual data is distribut
 
 - **MPP processing**
     
-     - Motion
+     - _Motion_
 
-     - Slice 
+         In Greenplum, because data is distributed in segements, so segements need to ship their own portion of data to other nodes, it introduces an operator called Motion into the plan tree, the Motion operator is used to send or receive tuples from other nodes, it has three type of operations: Gather motion, Broadcast motion, Redistribute motion. 
 
-     - Gang
+     - _Slice_ 
 
-     - Interconnect
+        The plan is divied into multiple slices by the Motion operator. One slice is a portion of plan which can be executed indepently in on node. A distributed plan has multiple slices.
 
-     - The protocols
+     - _Gang_
+
+       One slice may need segments to finish, so every segement need a worker QE for it. All of the QEs for one slice in the cluster is call Gang. 
+
 
 - **A Typical Query Processing Flow**
 
@@ -108,7 +110,6 @@ _**Main**_
     |--|--PostmasterMain()
 ```
 
-
 ServerLoop() is the main idle loop of master.
 
 _**PostmasterMain**_
@@ -132,7 +133,7 @@ _**PostmasterMain**_
 
 Like Postgres, Greenplum is using process model. The master listens on its port, it forks a new process to handle the connection request from client.
 
-When a connection comes, master fork a process in BackendStartup(), and do the client authentication. The new process is usally called as **backend**. Each new connection corresponds to a **backend**.
+When a connection comes, master forks a process in BackendStartup(), and do the client authentication. The new process is usally called as **backend**. Each new connection corresponds to a **backend**.
 
 _**BackendStartup**_
 ```C
@@ -152,8 +153,6 @@ _**BackendStartup**_
 ```
 
 ## Client submits its query to the QD
-
-### Backend main entry
 
 After the **backend process** had been forked, it enters a loop in **PostgresMain()** to accept commands or query from client.  When client sends **query** to the backend, backend reads the query out by **ReadCommand()**, and dispatchs it to proper function according to its **first char**.The meaning of the first char is defined by the **frontend/backend protocol**. For example 'Q' means the comand is a simple query from the frontend,  it is routed to **exec_simple_query()** for handling. 
 
@@ -210,11 +209,10 @@ Comparing with Postgres, Greenplum had added three messages, all of them are rel
 ```
 
 
-### QD query processing
+**QD query processing**
 
-**exec_simple_query** do most of the query processing work. As you know, the query is in SQL standard format, the backend need to parse, analyze, rewrite, and plan the query, and do the execution according the plan, finally send the result tuples back to the client.
+**exec_simple_query** does most of the query processing work. The query is in SQL standard format, the backend need to parse, analyze, rewrite, and plan the query, and do the execution according the plan, finally sends the result tuples back to the client.
 
-_**exec_simple_query**_
 ```C
     src/backend/tcop/postgres.c 
     |--exec_simple_query()
@@ -268,22 +266,17 @@ _**exec_simple_query**_
       }	
 ```
 
-
 ## QD parses query , then do analysis and rewrite
+
 The query parsing is done by 
  `parsetree_list = pg_parse_query(query_string);`
 Given a query in string form, it do lexical and grammatical analysis, and return a parse tree.
 
 Postgres uses Flex/Bison as program interptreter to parse SQL query or command.
 
-The task of discovering the source structure again is decomposed into subtasks: 
- 1. Split the source file into tokens (Flex). 
- 2. Find the hierarchical structure of the program (Bison).
+_**Flex**_: Split the source file into tokens
 
-
-_**Flex**_
-
-flex is a tool for generating scanners: programs which recognized lexical patterns in text. flex reads the given input files, or its standard input if no file names are given, for a description of a scanner to generate.
+flex is a tool for generating scanners: programs which recognized lexical patterns in text. 
 
 For example, in the following code, 'digit' is defined as the regular expression [0-9], token like 8989 is reconigzed as digit.
 
@@ -298,7 +291,8 @@ For example, in the following code, 'digit' is defined as the regular expression
    ....
 ```
 
-_**Bison**_
+_**Bison**_: recognize the syntax
+
 Bison is a general-purpose parser generator.
 
 For example, a simple select has three parameters as following
@@ -381,7 +375,8 @@ Also rewrite the queries as necessary, in the rewrite, it fires the rules.
     }
 ```
 
-**transformStmt**
+**Transform Query**
+
 In the transformStmt(), `rte->relid = RelationGetRelid(rel);`, the relation id of source table is retrieved. 
 ```C
    src/backend/parser/analyze.c
@@ -438,6 +433,7 @@ For example:
     {1 2 3 4}
     (other possibilities will be excluded for lack of join clauses)
 ```
+**Planner**
 
 The primary entry point is planner().
 ```C
@@ -496,27 +492,27 @@ set_base_rel_pathlist() finds seqscan and all index paths for each base relation
              }
 ```
 
-**seqscan_path**
+**Seqscan Path**
 
 It makes a T_SeqScan type node, and also it caculates the cost for the sequential scan in `cost_seqscan(pathnode, root, rel)` . 
 
 ```C
-Path *
-create_seqscan_path(PlannerInfo *root, RelOptInfo *rel)
-{
-        Path	   *pathnode = makeNode(Path);
 
-        pathnode->pathtype = T_SeqScan;
- 
-        pathnode->locus = cdbpathlocus_from_baserel(root, rel);
- 
-        cost_seqscan(pathnode, root, rel);
+   |--create_seqscan_path(PlannerInfo *root, RelOptInfo *rel)
+      {
+          Path	   *pathnode = makeNode(Path);
 
-        return pathnode;
-}
+          pathnode->pathtype = T_SeqScan;
+ 
+          pathnode->locus = cdbpathlocus_from_baserel(root, rel);
+ 
+          cost_seqscan(pathnode, root, rel);
+
+          return pathnode;
+      }
 ```
 
-**find an optimal way to join all relations into one relation**
+**Find an optimal way to join all relations into one relation**
 
 We employ a simple "dynamic programming" algorithm: we first find all ways to build joins of two jointree items, then all ways to build joins of three items (from two-item joins and single items), then four-item joins, and so on until we have considered all ways to join all the items into one rel.
 
@@ -580,7 +576,8 @@ In merge join, it adds motion nodes above subpaths and decide where to join.
 ## QD prepares for plan execution(setup gangs, brings up QEs and setup interconnects)
 
 
-**_PortalStart_**
+**Execution Preparation**
+
 ```C
     |--PortalStart
     |--|--ExecutorStart(queryDesc, eflags);	
@@ -621,8 +618,7 @@ In merge join, it adds motion nodes above subpaths and decide where to join.
 
 ##QD dispatches the plan to QE processes
 
-### PostgresMain
-__**BackendRun**__
+__**QE Main**__
 ```C
 BackendRun
     PostgresMain
@@ -640,8 +636,7 @@ BackendRun
 
 ```
 
-### Query Processing
-_**exec_mpp_query**_
+_**MPP Query Processing**_
 
 When QE receives the plan dispatched from QD, it calls exec_mpp_query to handle it. Normally, a query need to go through the process of parse/analysis/rewrite/plan/execution/return result, but because the query had already been planned at QD, so it deserialize the query execution plan from QD, and excutes it, finnally it returns the result back to QD.
  
@@ -703,7 +698,7 @@ exec_mpp_query
 
 ## QE receives the plan and prepares for the execution 
 
-_**PortalStart**_
+_**QE execution initialization**_
 
 Before the execution, the executor needs to do some initialization work. One of the noticable work is to setup the inter connect between segements for data transfer between them. 
 
@@ -729,6 +724,8 @@ PortalStart
 ```
 EState is used to store the information about execution. The slices table and interconnection information are stored here.
 
+**Executor state**
+
 ```C
 typedef struct EState
 {
@@ -743,6 +740,8 @@ typedef struct EState
 }
 ```
 A distributed plan is divided into slices, a slice is an indepente executable portion of plan, each motion node create two slices. All of the slice in a plan are store in a slice table. Each slice has its index number and gang, which is the excuting nodes of the slice
+
+**Slice** 
 
 ```C
 typedef struct Slice
@@ -793,6 +792,7 @@ typedef struct Slice
 	List *primaryProcesses;
 } Slice;
 ```
+**Motion Node**
 
 ```C
 typedef struct MotionNodeEntry
@@ -819,6 +819,7 @@ typedef struct MotionNodeEntry
 	htup_fifo       ready_tuples;
 }
 ```
+**Inter Connect State**
 
 The connections of between motion peers are store in the ChunkTransportStateEntry.
 ```C
@@ -871,7 +872,7 @@ Before the exeuction, the interconnect needs to setup the outoing and incoming c
 
 ### QE execute portion of query plan
 
-_**PortalRun**_
+_**QE Execution**_
 
 The actual execution of the plan is in PortalRun, a simple query is dispatched to ExecutePlan, but the DDL commands is dispatched to PortalRunUtility. 
 
@@ -892,7 +893,7 @@ PortalRun
 				   
 ```
 
-_**ExecutePlan**_
+_**Execute Plan**_
 
 Postgres Executor uses a demand-pull pipeline mechanism to process the whole plan tree. ExecProcNode pull one tuple from the top node in the plan, which recruisively execute its child nodes in the plan. 
 
@@ -932,6 +933,9 @@ Postgres Executor uses a demand-pull pipeline mechanism to process the whole pla
 
     }
 ```
+
+**Execution Node**
+
 ExecProcNode call different node handler according to its node type. 
 
 ```C
@@ -973,6 +977,9 @@ ExecProcNode call different node handler according to its node type.
            }
         }
 ```
+
+**NestLoop Node**
+
 For a NestLoop, it gets one tuple from outer node and then get another tuple from inner node, if two tuple satisfies qualification, it returns the joinned tuple. 
 
 ```C
@@ -1016,6 +1023,8 @@ For a NestLoop, it gets one tuple from outer node and then get another tuple fro
           }
       }
 ```
+**Scan Node**
+
 For a scan node, it calls the access method according its access method type.
 
 ```C
@@ -1051,7 +1060,7 @@ For a scan node, it calls the access method according its access method type.
 
 ## QEs exchanges data when executing the plan
 
-_**ExecMotion**_
+_**Motion Node**_
 ```C
    src/backend/executor/nodeMotion.c
    |--ExecMotion()
@@ -1077,6 +1086,7 @@ _**ExecMotion**_
            }
        }
 ```
+**Receive in Motion Node**
 
 ```C
     src/backend/executor/nodeMotion.c
