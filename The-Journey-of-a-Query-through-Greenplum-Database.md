@@ -108,6 +108,29 @@ _**Main**_
     src/backend/main/main.c 
     |--Main()
     |--|--PostmasterMain()
+          {
+             ......
+             /*
+              * Establish input sockets.
+              */
+              status = StreamServerPort(AF_UNSPEC, NULL,
+                                                       (unsigned short) PostPortNumber,
+                                                       UnixSocketDir,
+                                                       ListenSocket, MAXLISTEN);
+             .......
+
+             /*
+              * Set up shared memory and semaphores.
+              */
+             reset_shared(PostPortNumber, false);
+
+             ......
+
+             /* main idle loop of master */
+             status = ServerLoop();
+             .......
+
+          }
 ```
 
 ServerLoop() is the main idle loop of master.
