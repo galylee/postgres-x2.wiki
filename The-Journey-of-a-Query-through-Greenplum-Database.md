@@ -101,7 +101,7 @@ Greenplum is a typical share-nothing architecture MPP data base, it has one **ma
 ## Master listens on its port, client connects to Postmaster on Master
 
 
-The main entry of master is in **PostmasterMain()**.
+The main entry of master is in **PostmasterMain()**. It setups its listening port and other initializing, then starts its main loop.
 
 _**Main**_
 ```C
@@ -133,7 +133,7 @@ _**Main**_
           }
 ```
 
-ServerLoop() is the main idle loop of master.
+ServerLoop() is the main idle loop of master. When new connection comes, it starts a new backend. Also it checks utility processes, if anyone is lost, it restarts a new one.
 
 _**PostmasterMain**_
 ```C
@@ -175,6 +175,8 @@ _**PostmasterMain**_
               }		
           }
 ```
+
+The following structure defines the utility processes whose only relative to Greenplum.
 ```C
     static PMSubProc PMSubProcList[MaxPMSubType] =
     {
