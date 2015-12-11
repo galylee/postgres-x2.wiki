@@ -347,9 +347,6 @@ Comparing with Postgres, Greenplum had added three messages, all of them are rel
 The query parsing is done by 
  `parsetree_list = pg_parse_query(query_string);`
 Given a query in string form, it do lexical and grammatical analysis, and return a parse tree.
-
-```
-
 ```C
   /*
    * Do raw parsing (only).
@@ -364,7 +361,7 @@ Given a query in string form, it do lexical and grammatical analysis, and return
       return raw_parsetree_list;
   }
 ```
-```
+```C
    /*
     * raw_parser
     *		Given a query in string form, do lexical and grammatical analysis.
@@ -391,7 +388,7 @@ Given a query in string form, it do lexical and grammatical analysis, and return
 
       return parsetree;
    }
-```C
+```
 
 Postgres uses Flex/Bison as program interpreter to parse SQL query or command.
 
