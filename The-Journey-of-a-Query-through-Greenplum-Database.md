@@ -758,6 +758,51 @@ In merge join, it adds motion nodes above subpaths and decide where to join.
            }	
 ```		
 
+```C
+/* Function AssignGangs runs on the QD and finishes construction of the
+ * global slice table for a plan by assigning gangs allocated by the
+ * executor factory to the slices of the slice table.
+ *
+ * On entry, the slice table (at queryDesc->estate->es_sliceTable) has
+ * the correct structure (established by InitSliceTable) and has correct
+ * gang types (established by function InitRootSlices).
+ *
+ * Gang assignment involves taking an inventory of the requirements of
+ * each slice tree in the slice table, asking the executor factory to
+ * allocate a minimal set of gangs that can satisfy any of the slice trees,
+ * and associating the allocated gangs with slices in the slice table.
+ *
+ * On successful exit, the CDBProcess lists (primaryProcesses, mirrorProcesses)
+ * and the Gang pointers (primaryGang, mirrorGang) are set correctly in each
+ * slice in the slice table.
+ */
+void
+AssignGangs(QueryDesc *queryDesc, int utility_segment_index)
+{
+        /*
+         * Get the gangs we'll use.
+         *
+         * As a general rule the first gang is a writer and the rest are readers.
+         * If this happens to be an extended query protocol then all gangs are readers.
+         */
+         if (inv.numNgangs > 0)
+         {
+                inv.vecNgangs = (Gang **) palloc(sizeof(Gang *) * inv.numNgangs);
+                for (i = 0; i < inv.numNgangs; i++)
+                {
+                        if (i == 0 && !queryDesc->extended_query)
+                        {
+                              inv.vecNgangs[i] = allocateWriterGang();
+                        }
+                        else
+                        {
+                              inv.vecNgangs[i] = allocateGang(GANGTYPE_PRIMARY_READER, getgpsegmentCount(), 0,);
+                        }
+                 }
+         }
+   }
+```
+
 ##QD dispatches the plan to QE processes
 
 __**QE Main**__
