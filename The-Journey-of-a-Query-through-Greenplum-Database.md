@@ -348,6 +348,51 @@ The query parsing is done by
  `parsetree_list = pg_parse_query(query_string);`
 Given a query in string form, it do lexical and grammatical analysis, and return a parse tree.
 
+```
+
+```C
+  /*
+   * Do raw parsing (only).
+   *
+   * A list of parsetrees is returned, since there might be multiple
+   * commands in the given string.
+   */
+   pg_parse_query(const char *query_string)
+  {
+      raw_parsetree_list = raw_parser(query_string);
+
+      return raw_parsetree_list;
+  }
+```
+```
+   /*
+    * raw_parser
+    *		Given a query in string form, do lexical and grammatical analysis.
+    *
+    * Returns a list of raw (un-analyzed) parse trees.
+    */
+   List *
+   raw_parser(const char *str)
+  {
+      int			yyresult;
+
+      parsetree = NIL;			/* in case grammar forgets to set it */
+      have_lookahead = false;
+
+      scanner_init(str);
+      parser_init();
+
+      yyresult = base_yyparse();
+
+      scanner_finish();
+
+      if (yyresult)				/* error */
+          return NIL;
+
+      return parsetree;
+   }
+```C
+
 Postgres uses Flex/Bison as program interpreter to parse SQL query or command.
 
 _**Flex**_: Split the source file into tokens
@@ -613,11 +658,13 @@ We employ a simple "dynamic programming" algorithm: we first find all ways to bu
 	                               * 1. Consider mergejoin paths where both relations 
 	                               *  must be explicitly sorted.
 	                               */
-	                               |--sort_inner_and_outer();
+                                       |--sort_inner_and_outer();
                                        |--|--create_mergejoin_path()
 
                                        match_unsorted_outer();
+     
                                        match_unsorted_inner();
+     
                                        hash_inner_and_outer();
                                    }
                                      
@@ -649,10 +696,32 @@ In merge join, it adds motion nodes above subpaths and decide where to join.
 
 ```
 
+```C
+    /*
+     * cdbpath_cost_motion
+     *    Fills in the cost estimate fields in a MotionPath node.
+     */
+    void
+    cdbpath_cost_motion(PlannerInfo *root, CdbMotionPath *motionpath)
+    {
+
+        cost_per_row = (gp_motion_cost_per_row > 0.0)
+                        ? gp_motion_cost_per_row
+                        : 2.0 * cpu_tuple_cost;
+        sendrows = cdbpath_rows(root, subpath);
+        recvrows = cdbpath_rows(root, (Path *)motionpath);
+        motioncost = cost_per_row * 0.5 * (sendrows + recvrows);
+
+        motionpath->path.total_cost = motioncost + subpath->total_cost;
+        motionpath->path.startup_cost = subpath->startup_cost;
+        motionpath->path.memory = subpath->memory;
+    }                               /* cdbpath_cost_motion */
+```
+
 ## QD prepares for plan execution(setup gangs, brings up QEs and setup interconnects)
 
 
-**Execution Preparation**
+**Execution Initialization**
 
 ```C
     |--PortalStart
@@ -696,20 +765,20 @@ In merge join, it adds motion nodes above subpaths and decide where to join.
 
 __**QE Main**__
 ```C
-BackendRun
-    PostgresMain
-        for (;;)
-		{	
-			switch (firstchar)
-			{
-				case 'M':           /* MPP dispatched stmt from QD */
-				{
-						exec_mpp_query();		
-				}
+    |--PostgresMain
+       {
+          for (;;)
+               {	
+                        switch (firstchar)
+                        {
+                                case 'M':           /* MPP dispatched stmt from QD */
+                                {
+                                         exec_mpp_query();		
+                                }
 				.......
-			}
-		}  
-
+                        }
+                 }  
+       }
 ```
 
 _**MPP Query Processing**_
@@ -1132,6 +1201,54 @@ For a scan node, it calls the access method according its access method type.
             }
        }
 
+```
+
+```C
+
+src/backend/access/appendonly/appendonlyam.c
+
+/* ----------------
+ *  appendonlygettup - fetch next heap tuple
+ * ----------------
+ */
+static MemTuple
+appendonlygettup()
+{
+	for(;;)
+	{
+                /*
+                 * Get the next block. We call this function until we
+                 * successfully get a block to process, or finished reading
+                 * all the data (all 'segment' files) for this relation.
+                */
+                while(!getNextBlock(scan))
+                {
+                     /* have we read all this relation's data. done! */
+                     if(scan->aos_done_all_segfiles)
+                     return NULL;
+                }
+
+                /* get the tuple from the block */
+                tuple = AppendOnlyExecutorReadBlock_ScanNextTuple();
+
+                /*
+                 * Do MVCC visibillity checking
+                 */
+                if (!AppendOnlyVisimap_IsVisible(&scan->visibilityMap, aoTupleId))
+                {
+                      /*
+                       * The tuple is invisible.
+                       */
+                }
+                else
+                {
+                       /* The tuple is visible */
+                       return tuple;
+                 }
+           }
+	}
+
+}
 ```
 
 ## QEs exchanges data when executing the plan
