@@ -121,13 +121,66 @@ _**PostmasterMain**_
          {
              for (;;)
              {
+                /*
+                 * New connection pending on any of our sockets? If so, fork a child
+                 * process to deal with it.
+                 */
                   if (FD_ISSET(ListenSocket[i], &rmask))  
                   {
                      /*start backend process*/
                      BackendStartup(port);
-                   }
+                  }
+
+                  /* If we have lost the log collector, try to start a new one */
+                  SysLogger_Start();
+
+                  /* If no background writer process is running*/
+                  StartBackgroundWriter();
+
+                  /* If we have lost the stats collector, try to start a new one */
+                  pgstat_start();
+
+                  /* MPP: If we have lost one of our servers, try to start a new one */
+                  for (s=0; s < MaxPMSubType; s++)
+                  {
+                      PMSubProc *subProc = &PMSubProcList[s];
+
+                      (subProc->serverStart)();
+
+                  }
+
               }		
           }
+```
+```C
+    static PMSubProc PMSubProcList[MaxPMSubType] =
+    {
+        /*seqserver process */
+        {0, SeqServerProc,
+         (PMSubStartCallback*)&seqserver_start,
+         "seqserver process", PMSUBPROC_FLAG_QD, true},
+        
+        /*ftsprobe process */
+        {0, FtsProbeProc,
+         (PMSubStartCallback*)&ftsprobe_start,
+         "ftsprobe process", PMSUBPROC_FLAG_QD, true},
+
+        /*perfmon process */
+        {0, PerfmonProc,
+        (PMSubStartCallback*)&perfmon_start,
+        "perfmon process", PMSUBPROC_FLAG_QD, false},
+
+        /*sweeper process */
+        {0, BackoffProc,
+        (PMSubStartCallback*)&backoff_start,
+        "sweeper process", PMSUBPROC_FLAG_QD_AND_QE, true},
+
+        /*stats sender process */
+        {0, PerfmonSegmentInfoProc,
+        (PMSubStartCallback*)&perfmon_segmentinfo_start,
+        "stats sender process", PMSUBPROC_FLAG_QD_AND_QE, true},
+
+    };
 ```
 ## Postmaster forks a new backend QD (Query Dispatcher process)
 
